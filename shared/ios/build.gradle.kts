@@ -43,7 +43,7 @@ kotlin {
 
 skie {
     analytics {
-        // Don't send build analytics to Touchlab.
-        disableUpload.set(true)
+        // No build analytics: not collected, so nothing to send to Touchlab.
+        enabled.set(false)
     }
 }

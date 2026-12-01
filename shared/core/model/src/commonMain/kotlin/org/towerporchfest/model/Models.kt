@@ -35,7 +35,10 @@ data class MapPin(
     val longitude: Double,
     val performanceCount: Int,
     val sponsored: Boolean,
-)
+) {
+    /** The porch number as shown on a pin; empty when the porch has none. */
+    val numberText: String get() = number?.toString().orEmpty()
+}
 
 enum class Amenity(val label: String) {
     VENDOR("Vendors"),

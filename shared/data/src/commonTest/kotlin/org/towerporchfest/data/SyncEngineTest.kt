@@ -189,4 +189,11 @@ class SyncEngineTest {
         assertEquals(1, graph.server.sentEtags.size)
         assertEquals(listOf<String?>("PorchFest/test"), graph.server.userAgents)
     }
+
+    @Test fun `a sponsor website without a scheme is given https`() {
+        assertEquals("https://www.example.org", normalizeWebsite(" www.example.org "))
+        assertEquals("http://example.org", normalizeWebsite("http://example.org"))
+        assertEquals("", normalizeWebsite(null))
+        assertEquals("", normalizeWebsite("  "))
+    }
 }

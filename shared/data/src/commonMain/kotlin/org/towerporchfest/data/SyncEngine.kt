@@ -189,7 +189,7 @@ class SyncEngine(
                     id = sponsor.id.toString(),
                     name = sponsor.name,
                     level = sponsor.level.toLong(),
-                    website = sponsor.website.orEmpty(),
+                    website = normalizeWebsite(sponsor.website),
                     logo_url = sponsor.logoUrl,
                     porch_id = sponsor.porchId,
                 )
@@ -202,10 +202,19 @@ class SyncEngine(
                 id = "porch:${porch.id}",
                 name = sponsor.name,
                 level = (sponsor.level ?: SponsorDto.DEFAULT_LEVEL).toLong(),
-                website = sponsor.website.orEmpty(),
+                website = normalizeWebsite(sponsor.website),
                 logo_url = sponsor.logoUrl,
                 porch_id = porch.id,
             )
         }
     }
+}
+
+/**
+ * Sponsor websites are typed into the backend by hand and often lack a scheme ("www.example.org"),
+ * which neither platform will open. Assume https for those; blank stays blank.
+ */
+internal fun normalizeWebsite(raw: String?): String {
+    val trimmed = raw.orEmpty().trim()
+    return if (trimmed.isEmpty() || "://" in trimmed) trimmed else "https://$trimmed"
 }

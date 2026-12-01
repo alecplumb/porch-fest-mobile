@@ -79,8 +79,8 @@ internal fun MapLibreFestivalMap(
             onCreate(null)
             getMapAsync { ready ->
                 ready.cameraPosition = CameraPosition.Builder()
-                    .target(LatLng(FestivalMapDefaults.LATITUDE, FestivalMapDefaults.LONGITUDE))
-                    .zoom(FestivalMapDefaults.ZOOM)
+                    .target(LatLng(FestivalMapDefaults.latitude, FestivalMapDefaults.longitude))
+                    .zoom(FestivalMapDefaults.zoom)
                     .build()
                 ready.addOnMapClickListener { point ->
                     handleTap(ready, point, onPin = { currentOnPinClick(it) }, onEmpty = { currentOnMapClick() })

@@ -3,62 +3,71 @@ import SwiftUI
 
 /// The home tab: festival art, the date, and the sponsors, laid out like the website's home page.
 struct PorchHomeView: View {
-    @State private var scope = ScreenScope()
-    @State private var observed: HomeUiState?
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var model = ScreenModel({ $0.homeViewModel() }, state: \.state)
 
     var body: some View {
-        let viewModel = scope.viewModels.homeViewModel()
-        let state = observed ?? viewModel.state.value
+        PorchHomeContent(state: model.state)
+            .toolbar(.hidden, for: .navigationBar)
+            .refreshable {
+                // Kotlin objects may be used from any thread, which Swift has no way to know.
+                nonisolated(unsafe) let viewModel = model.viewModel
+                try? await viewModel.awaitRefresh()
+            }
+            .task { await model.observe() }
+    }
+}
 
+/// The home tab without its view model, so it can be previewed.
+private struct PorchHomeContent: View {
+    let state: HomeUiState
+
+    var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 FestivalArt()
                 DateBand()
+                if state.sponsorGroups.isEmpty {
+                    NoSponsorsYet(state: state)
+                }
                 ForEach(state.sponsorGroups, id: \.level) { group in
                     SponsorGroupView(group: group)
                 }
             }
             .padding(.bottom, 24)
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .refreshable { viewModel.refresh() }
-        .task {
-            for await next in viewModel.state {
-                observed = next
-            }
-        }
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active { viewModel.refresh() }
-        }
     }
 }
 
 // The logo is navy line art, so it always sits on the website's beige, in light and dark mode.
 private struct FestivalArt: View {
+    // Grows with the user's text size, so the art keeps its place in a page of larger type.
+    @ScaledMetric private var height = 300.0
+
     var body: some View {
-        Image("BrandLogo")
+        Image(.brandLogo)
             .resizable()
             .scaledToFit()
-            .frame(height: 300)
+            .frame(height: height)
             .padding(24)
             .frame(maxWidth: .infinity)
-            .background(Color.brandBeige)
-            .accessibilityLabel("\(FestivalInfo.shared.NAME): building community through music and art")
+            .background(Color(.brandBeige))
+            .accessibilityLabel("\(FestivalInfo.shared.name): building community through music and art")
     }
 }
 
 private struct DateBand: View {
     var body: some View {
         VStack(spacing: 4) {
-            Text(FestivalInfo.shared.LOCATION.uppercased())
+            Text(FestivalInfo.shared.location)
+                .textCase(.uppercase)
                 .font(.subheadline.weight(.heavy))
                 .kerning(2)
-                .foregroundStyle(Color.brandGold)
-            Text(FestivalInfo.shared.DATE)
+                .foregroundStyle(Color(.brandGold))
+            Text(FestivalInfo.shared.date)
                 .font(.title)
                 .foregroundStyle(.white)
-            Text(FestivalInfo.shared.TAGLINE.uppercased())
+            Text(FestivalInfo.shared.tagline)
+                .textCase(.uppercase)
                 .font(.caption)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
@@ -66,20 +75,49 @@ private struct DateBand: View {
         .padding(.vertical, 20)
         .padding(.horizontal)
         .frame(maxWidth: .infinity)
-        .background(Color.brandIndigo)
+        .background(Color(.brandIndigo))
+        // One thing to VoiceOver: place, date and what it is.
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shown under the date until the first sync has brought the sponsors: progress, or why not.
+private struct NoSponsorsYet: View {
+    let state: HomeUiState
+
+    var body: some View {
+        Group {
+            switch onEnum(of: state.sync) {
+            case .syncing:
+                ProgressView()
+            case .failed(let failure):
+                Text(failure.message)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            case .idle:
+                EmptyView()
+            }
+        }
+        .padding(32)
     }
 }
 
 private struct SponsorGroupView: View {
     let group: SponsorGroup
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // The top tier gets full-width logos; the others sit two to a row.
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: group.level == 0 ? 1 : 2)
+        // The top tier gets full-width logos; the others sit two to a row, or one to a row at
+        // the largest text sizes, where a sponsor's name would not fit in half the width.
+        let perRow = group.level == 0 || dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: perRow)
 
         VStack(alignment: .leading, spacing: 12) {
-            Text(group.title.uppercased())
+            Text(group.title)
+                .textCase(.uppercase)
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(group.sponsors, id: \.id) { sponsor in
                     SponsorCard(sponsor: sponsor)
@@ -97,22 +135,30 @@ private struct SponsorCard: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let website = URL(string: sponsor.website)
-
-        Button {
-            if let website { openURL(website) }
-        } label: {
-            logo
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .aspectRatio(2, contentMode: .fit)
-                .background(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(.separator), lineWidth: 1))
+        // A sponsor without a website is a picture, not a button that does nothing.
+        if !sponsor.website.isEmpty, let website = URL(string: sponsor.website) {
+            Button {
+                openURL(website)
+            } label: {
+                card
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(sponsor.name)
+            .accessibilityHint("Opens the sponsor's website")
+        } else {
+            card
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(sponsor.name)
         }
-        .buttonStyle(.plain)
-        .disabled(website == nil || sponsor.website.isEmpty)
-        .accessibilityLabel(sponsor.name)
-        .accessibilityHint(sponsor.website.isEmpty ? "" : "Opens the sponsor's website")
+    }
+
+    private var card: some View {
+        logo
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .aspectRatio(2, contentMode: .fit)
+            .background(.white)
+            .clipShape(.rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(.separator), lineWidth: 1))
     }
 
     @ViewBuilder private var logo: some View {
@@ -136,8 +182,18 @@ private struct SponsorCard: View {
     private var name: some View {
         Text(sponsor.name)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.brandIndigo)
+            .foregroundStyle(Color(.brandIndigo))
             .multilineTextAlignment(.center)
             .padding(8)
     }
 }
+
+#if DEBUG
+    #Preview("Sponsors") {
+        PorchHomeContent(state: PreviewData.homeState)
+    }
+
+    #Preview("Offline, nothing saved") {
+        PorchHomeContent(state: PreviewData.offlineHomeState)
+    }
+#endif

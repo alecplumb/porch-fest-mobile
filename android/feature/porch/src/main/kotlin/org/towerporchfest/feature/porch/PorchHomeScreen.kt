@@ -84,7 +84,7 @@ private fun FestivalArt() {
     Box(Modifier.fillMaxWidth().background(BrandBeige).padding(24.dp), contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.brand_logo),
-            contentDescription = "${FestivalInfo.NAME}: building community through music and art",
+            contentDescription = "${FestivalInfo.name}: building community through music and art",
             contentScale = ContentScale.Fit,
             modifier = Modifier.height(300.dp),
         )
@@ -99,15 +99,15 @@ private fun DateBand() {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            FestivalInfo.LOCATION.uppercase(),
+            FestivalInfo.location.uppercase(),
             color = BrandGold,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 2.sp,
         )
-        Text(FestivalInfo.DATE, color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        Text(FestivalInfo.date, color = Color.White, style = MaterialTheme.typography.headlineMedium)
         Text(
-            FestivalInfo.TAGLINE.uppercase(),
+            FestivalInfo.tagline.uppercase(),
             color = Color.White,
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,

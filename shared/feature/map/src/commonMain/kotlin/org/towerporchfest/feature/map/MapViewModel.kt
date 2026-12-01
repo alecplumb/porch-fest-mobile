@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import org.towerporchfest.data.EventRepository
-import org.towerporchfest.data.SyncEngine
 import org.towerporchfest.model.MapPin
 
 data class MapUiState(
@@ -24,10 +23,8 @@ interface MapActions {
     fun selectPorch(porchId: String?)
 }
 
-class MapViewModel(
-    repository: EventRepository,
-    private val syncEngine: SyncEngine,
-) : ViewModel(),
+class MapViewModel(repository: EventRepository) :
+    ViewModel(),
     MapActions {
     private val selectedPorchId = MutableStateFlow<String?>(null)
 
@@ -38,12 +35,4 @@ class MapViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState())
 
     override fun selectPorch(porchId: String?) = selectedPorchId.update { porchId }
-
-    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
-    fun refresh() = syncEngine.requestSync()
-
-    /** [refresh] for a caller that shows progress until it is done, such as pull to refresh on iOS. */
-    suspend fun awaitRefresh() {
-        syncEngine.sync()
-    }
 }

@@ -14,15 +14,15 @@ data class AppConfig(
 ) {
     companion object {
         /** Free, keyless OpenStreetMap vector tiles from OpenFreeMap. */
-        const val DEFAULT_MAP_STYLE_URL: String = "https://tiles.openfreemap.org/styles/liberty"
+        val defaultMapStyleUrl: String = "https://tiles.openfreemap.org/styles/liberty"
     }
 }
 
 /** Where the map opens before the user moves it: the Tower District, Fresno. */
 object FestivalMapDefaults {
-    const val LATITUDE: Double = 36.765
-    const val LONGITUDE: Double = -119.805
-    const val ZOOM: Double = 14.0
+    val latitude: Double = 36.765
+    val longitude: Double = -119.805
+    val zoom: Double = 14.0
 }
 
 /**

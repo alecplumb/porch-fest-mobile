@@ -1,28 +1,31 @@
-import XCTest
+import Shared
+import Testing
+
 @testable import PorchFest
 
-final class AppEnvironmentTests: XCTestCase {
-    func testReadsBaseURLAndNameFromInfoDictionary() {
+@MainActor
+struct AppEnvironmentTests {
+    @Test func `reads the base URL and name from the info dictionary`() {
         let environment = AppEnvironment(infoDictionary: [
             "PFBaseURL": "http://localhost:8000",
             "PFEnvironment": "local",
         ])
 
-        XCTAssertEqual(environment.baseURL, "http://localhost:8000")
-        XCTAssertEqual(environment.name, "local")
-        XCTAssertEqual(environment.sharedConfig.baseUrl, "http://localhost:8000")
+        #expect(environment.baseURL == "http://localhost:8000")
+        #expect(environment.name == "local")
+        #expect(environment.sharedConfig.baseUrl == "http://localhost:8000")
     }
 
-    func testFallsBackToProductionWhenConfigIsMissing() {
+    @Test func `falls back to production when the config is missing`() {
         let environment = AppEnvironment(infoDictionary: ["PFBaseURL": "  "])
 
-        XCTAssertEqual(environment.baseURL, "https://towerporchfest.org")
-        XCTAssertEqual(environment.name, "prod")
+        #expect(environment.baseURL == "https://towerporchfest.org")
+        #expect(environment.name == "prod")
     }
 
-    func testDebugBuildIsWiredToTheLocalBackend() {
+    @Test func `the debug build is wired to the local backend`() {
         // The test bundle is hosted by the app built with the Debug configuration.
-        XCTAssertEqual(AppEnvironment.current.name, "local")
-        XCTAssertTrue(AppEnvironment.current.baseURL.hasPrefix("http://"))
+        #expect(AppEnvironment.current.name == "local")
+        #expect(AppEnvironment.current.baseURL.hasPrefix("http://"))
     }
 }

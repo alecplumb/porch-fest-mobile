@@ -28,7 +28,7 @@ class MapViewModelTest {
     @Test
     fun `map selection is dropped when async removes the porch`() = runTest(dispatcher) {
         val graph = TestGraph(dispatcher).also { it.syncEngine.sync() }
-        val viewModel = MapViewModel(graph.repository, graph.syncEngine)
+        val viewModel = MapViewModel(graph.repository)
 
         viewModel.state.test {
             viewModel.selectPorch("porch-plain")

@@ -27,8 +27,23 @@ module beside a module holds only its dependency-injection contributions (see [D
     gradle/        The one version catalog both builds read
 
 View models are shared. Each one exposes a single `StateFlow` of an immutable UI state plus
-functions for user actions. Android collects it with `collectAsStateWithLifecycle`; iOS iterates
-it as an `AsyncSequence` in a `.task`, which [SKIE](https://skie.touchlab.co) makes possible.
+functions for user actions. Android collects it with `collectAsStateWithLifecycle`; on iOS a
+`ScreenModel` (an `@Observable` object held in `@State`) owns the view model for one screen and
+follows the flow as an `AsyncSequence` from the view's `.task`, which
+[SKIE](https://skie.touchlab.co) makes possible.
+
+## iOS app
+
+SwiftUI, iOS 18 or later, Swift 6 language mode with the main actor as the default isolation
+and warnings treated as errors. `AppRouter` holds the selected tab and each tab's navigation
+path, so anything that can build a route can put the app on a screen. A screen is a thin view
+that owns a `ScreenModel` plus a content view that takes plain state and can be previewed; the
+previews and the unit tests share `Support/PreviewData.swift`. Unit tests use Swift Testing;
+UI tests use XCTest. Formatting is checked by swift-format (`ios/.swift-format`).
+
+Kotlin objects reach Swift as non-`Sendable` classes. They are safe to use from any thread, and
+the two places Swift needs telling so (`ScreenModel.swift`, pull to refresh) say it with
+`nonisolated(unsafe)` and a comment.
 
 ## Offline sync
 
@@ -42,7 +57,8 @@ The backend returns the whole festival in one response, `GET /api/mobile/v1/snap
    no record of deletions to sync from.
 4. On failure the saved data stays as it was and the UI shows when it was last updated.
 
-The apps sync at launch, when they return to the foreground, and on pull to refresh. Screens
+The apps sync at launch, when they return to the foreground (each from one place: `PorchFestApp`
+on Android, `RootView` on iOS), and on pull to refresh. Screens
 never read the network: they observe `EventRepository` flows over the database, which re-emit
 after a sync.
 
@@ -64,7 +80,7 @@ the list from those instead; that fallback misses sponsors with no porch on the 
 `SyncEngine.insertSponsors` is the only code that knows there are two sources.
 
 Logos are loaded from the backend's URLs when shown (Coil on Android, `AsyncImage` on iOS) and
-cached by those libraries. A logo that has never been loaded shows the sponsor's name when the
+cached by those libraries; iOS enlarges the shared `URLCache` at launch so they are kept. A logo that has never been loaded shows the sponsor's name when the
 phone is offline.
 
 ## Maps

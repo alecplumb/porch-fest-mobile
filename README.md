@@ -22,7 +22,7 @@ See [docs/architecture.md](docs/architecture.md#splitting-into-separate-repos).
 
 ## Requirements
 
-- macOS with Xcode 26.4 or later (needed for iOS and for the shared module's iOS tests)
+- macOS with Xcode 26.4 or later (needed for iOS and for the shared module's iOS tests). The iOS app needs iOS 18.
 - A JDK to launch Gradle (17 or newer). Gradle then runs on JDK 25, pinned in each build's
   `gradle/gradle-daemon-jvm.properties` and downloaded automatically if missing.
 - Android SDK with platform 37
@@ -65,6 +65,8 @@ Run the **PorchFest** scheme on a simulator. The Xcode project file is generated
 `./gradlew formatKotlin` in either build fixes most ktlint complaints.
     (cd ios && xcodebuild test -project PorchFest.xcodeproj -scheme PorchFest \
         -destination "platform=iOS Simulator,name=iPhone 17")
+    (cd ios && swift format lint --strict --recursive --configuration .swift-format \
+        PorchFest PorchFestTests PorchFestUITests)
 
 ## Environments
 

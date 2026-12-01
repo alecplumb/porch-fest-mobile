@@ -16,7 +16,7 @@ class PorchFestApp : Application() {
         val config = AppConfig(
             baseUrl = BuildConfig.BASE_URL,
             environment = BuildConfig.ENVIRONMENT,
-            mapStyleUrl = AppConfig.DEFAULT_MAP_STYLE_URL,
+            mapStyleUrl = AppConfig.defaultMapStyleUrl,
         )
         AppComponent::class.create(this, config, UserAgent("PorchFest/${BuildConfig.VERSION_NAME} (Android)"))
     }

@@ -43,6 +43,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
+      # swift-format ships with Xcode; the rules are in ios/.swift-format.
+      - name: Lint Swift formatting
+        working-directory: ios
+        run: swift format lint --strict --recursive --configuration .swift-format PorchFest PorchFestTests PorchFestUITests
+
       - name: Install xcodegen if missing
         run: command -v xcodegen >/dev/null || brew install xcodegen
 
@@ -59,4 +64,26 @@ jobs:
             -scheme PorchFest \
             -destination "platform=iOS Simulator,name=iPhone 17" \
             -derivedDataPath build/DerivedData \
+            -resultBundlePath build/PorchFest.xcresult \
             CODE_SIGNING_ALLOWED=NO
+
+      # Release is what ships and is optimised differently: a compiler crash there (there has
+      # been one) would otherwise only show up when archiving.
+      - name: Build the Release configuration
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project PorchFest.xcodeproj \
+            -scheme PorchFest \
+            -configuration Release \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-test-results
+          path: ios/build/PorchFest.xcresult
+          retention-days: 7

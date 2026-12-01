@@ -58,7 +58,7 @@ class TestGraph(dispatcher: CoroutineDispatcher, val server: FakeServer = FakeSe
     /** Stands in for the app scope; everything in it runs on the test's [dispatcher]. */
     val scope = CoroutineScope(SupervisorJob() + dispatcher)
     val syncEngine = SyncEngine(
-        api = PorchFestApi(createHttpClient(server.engine, AppConfig("http://test", "test", AppConfig.DEFAULT_MAP_STYLE_URL), UserAgent("PorchFest/test"))),
+        api = PorchFestApi(createHttpClient(server.engine, AppConfig("http://test", "test", AppConfig.defaultMapStyleUrl), UserAgent("PorchFest/test"))),
         database = database,
         scope = scope,
         dispatcher = dispatcher,

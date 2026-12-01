@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.towerporchfest.data.local.PorchFestDatabase
 import org.towerporchfest.data.remote.ApiException
+import org.towerporchfest.data.remote.PorchDto
 import org.towerporchfest.data.remote.PorchFestApi
 import org.towerporchfest.data.remote.SnapshotDto
 import org.towerporchfest.data.remote.SnapshotResponse
@@ -131,35 +132,7 @@ class SyncEngine(
                 )
                 performer.genreIds.forEach { queries.insertPerformerGenre(performer.id, it.toLong()) }
             }
-            snapshot.porches.forEach { porch ->
-                queries.insertPorch(
-                    PorchRow(
-                        id = porch.id,
-                        slug = porch.slug,
-                        name = porch.name,
-                        number = porch.number?.toLong(),
-                        description = porch.description,
-                        street_address = porch.streetAddress,
-                        city = porch.city,
-                        lat = porch.lat,
-                        lng = porch.lng,
-                        image_url = porch.imageUrl,
-                        sponsor_name = porch.sponsor?.name,
-                        sponsor_level = porch.sponsor?.level?.toLong(),
-                        sponsor_website = porch.sponsor?.website,
-                        sponsor_logo_url = porch.sponsor?.logoUrl,
-                        sponsored = porch.sponsored,
-                        vendor = porch.vendor,
-                        childrens_activities = porch.childrensActivities,
-                        after_party = porch.afterParty,
-                        parking = porch.parking,
-                        info_booth = porch.infoBooth,
-                        porta_potty = porch.portaPotty,
-                        drinking_water = porch.drinkingWater,
-                        bicycle_repair = porch.bicycleRepair,
-                    )
-                )
-            }
+            snapshot.porches.forEach { insertPorch(it) }
             snapshot.performances.forEach { performance ->
                 val start = parseMinuteOfDay(performance.startTime)
                 queries.insertPerformance(
@@ -173,6 +146,37 @@ class SyncEngine(
             insertSponsors(snapshot)
             queries.saveSyncMeta(etag, nowEpochMillis())
         }
+    }
+
+    private fun insertPorch(porch: PorchDto) {
+        val queries = database.porchFestQueries
+        queries.insertPorch(
+            PorchRow(
+                id = porch.id,
+                slug = porch.slug,
+                name = porch.name,
+                number = porch.number?.toLong(),
+                description = porch.description,
+                street_address = porch.streetAddress,
+                city = porch.city,
+                lat = porch.lat,
+                lng = porch.lng,
+                image_url = porch.imageUrl,
+                sponsor_name = porch.sponsor?.name,
+                sponsor_level = porch.sponsor?.level?.toLong(),
+                sponsor_website = porch.sponsor?.website,
+                sponsor_logo_url = porch.sponsor?.logoUrl,
+                sponsored = porch.sponsored,
+                vendor = porch.vendor,
+                childrens_activities = porch.childrensActivities,
+                after_party = porch.afterParty,
+                parking = porch.parking,
+                info_booth = porch.infoBooth,
+                porta_potty = porch.portaPotty,
+                drinking_water = porch.drinkingWater,
+                bicycle_repair = porch.bicycleRepair,
+            )
+        )
     }
 
     /**

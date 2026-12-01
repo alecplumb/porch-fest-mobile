@@ -13,12 +13,15 @@ data class AppConfig(
     val mapStyleUrl: String,
 ) {
     companion object {
-        /** Free, keyless OpenStreetMap vector tiles from OpenFreeMap. */
+        /** Free, keyless OpenStreetMap vector tiles from OpenFreeMap. A val, not a const, for the name Swift sees. */
+        @Suppress("MayBeConstant")
         val defaultMapStyleUrl: String = "https://tiles.openfreemap.org/styles/liberty"
     }
 }
 
 /** Where the map opens before the user moves it: the Tower District, Fresno. */
+// Vals, not consts, for the names Swift sees.
+@Suppress("MayBeConstant")
 object FestivalMapDefaults {
     val latitude: Double = 36.765
     val longitude: Double = -119.805

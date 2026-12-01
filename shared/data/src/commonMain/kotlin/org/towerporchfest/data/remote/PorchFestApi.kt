@@ -54,6 +54,15 @@ class ApiException(val kind: Kind, override val message: String, cause: Throwabl
     }
 }
 
+private const val CONNECT_TIMEOUT_MILLIS = 10_000L
+
+// The whole snapshot is one response of a few hundred kilobytes; this allows for a slow connection.
+private const val REQUEST_TIMEOUT_MILLIS = 30_000L
+private const val MAX_RETRIES = 2
+
+/** Wait before the first retry; the second waits twice as long. */
+private const val RETRY_BACKOFF_MILLIS = 400L
+
 /** Lenient on purpose: an unknown key or a null where a default exists must not fail a whole sync. */
 val PorchFestJson: Json = Json {
     ignoreUnknownKeys = true
@@ -69,16 +78,16 @@ val PorchFestJson: Json = Json {
 fun createHttpClient(engine: HttpClientEngine, config: AppConfig, userAgent: AppUserAgent): HttpClient = HttpClient(engine) {
     expectSuccess = false
     install(HttpTimeout) {
-        connectTimeoutMillis = 10_000
-        requestTimeoutMillis = 30_000
+        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
     }
     // A festival crowd makes for flaky cell data: try a dropped connection again before giving up.
     // Only failures to get an answer are retried, never an answer we didn't like; the plugin's
     // own default would also retry every 5xx, so that is turned off first.
     install(HttpRequestRetry) {
         noRetry()
-        retryOnExceptionIf(maxRetries = 2) { _, cause -> cause is IOException && cause !is HttpRequestTimeoutException }
-        delayMillis { retry -> retry * 400L }
+        retryOnExceptionIf(maxRetries = MAX_RETRIES) { _, cause -> cause is IOException && cause !is HttpRequestTimeoutException }
+        delayMillis { retry -> retry * RETRY_BACKOFF_MILLIS }
     }
     install(UserAgent) { agent = userAgent.value }
     install(Logging) {

@@ -20,6 +20,8 @@ data class SponsorGroup(
 )
 
 /** Tier headings, matching the website's home page. Levels the app doesn't know get a plain heading. */
+// The numbers are the backend's tier ids; naming each would only repeat the string beside it.
+@Suppress("MagicNumber")
 fun sponsorLevelTitle(level: Int): String = when (level) {
     0 -> "Event Sponsor"
     1 -> "Diamond Sponsors"

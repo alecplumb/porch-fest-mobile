@@ -5,6 +5,7 @@ package org.towerporchfest.model
  * no endpoint for these yet; when it does, they should come from the snapshot instead.
  */
 // Plain vals, not consts, so Swift reads them as `FestivalInfo.shared.name` and not `.NAME`.
+@Suppress("MayBeConstant")
 object FestivalInfo {
     val name: String = "Tower Porchfest"
     val location: String = "Fresno, CA"

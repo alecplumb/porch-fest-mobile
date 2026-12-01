@@ -59,8 +59,8 @@ Run the **PorchFest** scheme on a simulator. The Xcode project file is generated
 
 **Tests**
 
-    (cd shared && ./gradlew check)     # tests on Android host and iOS simulator, ktlint, Android Lint
-    (cd android && ./gradlew check)    # unit tests, ktlint, Android Lint
+    (cd shared && ./gradlew check)     # tests on Android host and iOS simulator, ktlint, detekt, Android Lint
+    (cd android && ./gradlew check)    # unit tests, ktlint, detekt, Android Lint
 
 `./gradlew formatKotlin` in either build fixes most ktlint complaints.
     (cd ios && xcodebuild test -project PorchFest.xcodeproj -scheme PorchFest \

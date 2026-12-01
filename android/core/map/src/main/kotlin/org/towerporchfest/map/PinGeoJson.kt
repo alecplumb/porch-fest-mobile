@@ -1,3 +1,6 @@
+// Named for what the file is about, the GeoJSON conversion; PinProperties is its vocabulary.
+@file:Suppress("MatchingDeclarationName")
+
 package org.towerporchfest.map
 
 import kotlinx.serialization.json.JsonArray

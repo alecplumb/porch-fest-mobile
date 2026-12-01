@@ -8,6 +8,7 @@ on:
       - shared/**
       - build-logic/**
       - gradle/**
+      - config/**
       - .github/workflows/android.yml
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - shared/**
       - build-logic/**
       - gradle/**
+      - config/**
       - .github/workflows/android.yml
   workflow_dispatch:
 
@@ -43,7 +45,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      - name: Build the debug app; unit tests, ktlint and Android Lint in every module
+      - name: Build the debug app; unit tests, ktlint, detekt and Android Lint in every module
         working-directory: android
         run: ./gradlew check :app:assembleDebug
 
@@ -56,4 +58,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-lint
-          path: android/**/build/reports/lint-results-*.html
+          path: |
+            android/**/build/reports/lint-results-*.html
+            android/**/build/reports/detekt/*.html

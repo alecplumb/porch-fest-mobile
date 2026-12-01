@@ -7,12 +7,14 @@ on:
       - shared/**
       - build-logic/**
       - gradle/**
+      - config/**
       - .github/workflows/shared.yml
   pull_request:
     paths:
       - shared/**
       - build-logic/**
       - gradle/**
+      - config/**
       - .github/workflows/shared.yml
   workflow_dispatch:
 

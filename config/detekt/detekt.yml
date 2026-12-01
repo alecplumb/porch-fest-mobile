@@ -1,0 +1,70 @@
+# detekt for the shared and Android builds, applied by build-logic's porchfest.lint on top of
+# detekt's defaults. Only the differences from the defaults are here, each with its reason.
+# Formatting is ktlint's job (.editorconfig); detekt's own formatting rule set is not used.
+
+naming:
+  FunctionNaming:
+    # Composables are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # Compose puts top-level vals in PascalCase too (LocalViewModelFactory, BrandGold).
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+complexity:
+  LongParameterList:
+    # A composable's parameters are its state, callbacks and modifier; a data class's are its fields.
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true
+    allowedConstructorParameters: 16
+  LongMethod:
+    # A composable that lays out a screen is long and flat; splitting it by length alone hides the layout.
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # One file holds a screen, its content and its private pieces.
+    ignorePrivate: true
+    ignoreAnnotated: ['Composable', 'Preview', 'PreviewLightDark']
+
+style:
+  MaxLineLength:
+    # Matches .editorconfig; ktlint enforces it too.
+    maxLineLength: 200
+  MagicNumber:
+    # Layout dimensions, colours and preview data are numbers by nature.
+    ignoreAnnotated: ['Composable', 'Preview', 'PreviewLightDark']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+  UnusedPrivateFunction:
+    # Previews are private and only the IDE calls them.
+    ignoreAnnotated: ['Preview', 'PreviewLightDark']
+  ReturnCount:
+    # Early returns for guard clauses read better than nesting.
+    max: 4
+    excludeGuardClauses: true
+  WildcardImport:
+    active: true
+
+exceptions:
+  TooGenericExceptionCaught:
+    # Allowed where the catch is the boundary that turns any failure into a value, and only
+    # after CancellationException has been rethrown (docs/COROUTINES.md, rule 4).
+    allowedExceptionNameRegex: '_|ignored|expected|e'
+
+coroutines:
+  active: true
+  # Off by default in detekt; these are the project's own rules (docs/COROUTINES.md).
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+  SuspendFunWithCoroutineScopeReceiver:
+    active: true
+  SleepInsteadOfDelay:
+    active: true
+  InjectDispatcher:
+    # The project passes dispatchers as constructor parameters with a default, not through DI.
+    active: false

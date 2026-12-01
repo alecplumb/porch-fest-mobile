@@ -147,6 +147,8 @@ internal fun MapLibreFestivalMap(
 private fun selectedFilter(porchId: String?): Expression =
     Expression.eq(Expression.get(PinProperties.ID), Expression.literal(porchId.orEmpty()))
 
+// A style sheet written as code: one block per layer, and its radii and font sizes are the design.
+@Suppress("LongMethod", "MagicNumber")
 private fun Style.addPinLayers() {
     addSource(
         GeoJsonSource(

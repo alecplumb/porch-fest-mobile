@@ -31,6 +31,10 @@ junit = "4.13.2"
 turbine = "1.2.1"
 kotlinter = "5.7.0"
 composeRules = "0.6.10"
+# Static analysis beyond formatting (complexity, likely bugs, coroutine misuse); config/detekt/detekt.yml.
+# A pre-release on purpose: 1.23.8, the last stable, embeds a Kotlin 2.0 compiler and cannot start on
+# the JDK 25 that Gradle runs on here. Move to 2.0.0 when it is released.
+detekt = "2.0.0-alpha.7"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -97,6 +101,7 @@ shared-feature-map = { module = "org.towerporchfest.mobile.feature:map", version
 shared-feature-map-di = { module = "org.towerporchfest.mobile.feature.map:di", version.ref = "shared" }
 
 # build-logic only: the plugin a convention plugin applies, and the APIs it configures.
+detekt-gradle = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 kotlinter-gradle = { module = "org.jmailen.gradle:kotlinter-gradle", version.ref = "kotlinter" }
 android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

@@ -1,0 +1,40 @@
+# ktlint (through kotlinter; `./gradlew lintKotlin` runs in check,
+# `./gradlew formatKotlin` rewrites what it can).
+#
+# The house style is dense on purpose: compact one-line bodies, aligned
+# tables, section KDocs, inline annotations. The wrapping and blank-line
+# rule families below would rewrite all of that, so they are off; what
+# stays on is hygiene — imports, indentation, spacing, line ceiling.
+root = true
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+max_line_length = 200
+indent_size = 4
+insert_final_newline = true
+
+# Composables are PascalCase by convention.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# Layout opinions the dense style contradicts, line by line and on purpose.
+ktlint_standard_statement-wrapping = disabled
+ktlint_standard_wrapping = disabled
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_parameter-list-wrapping = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_function-literal = disabled
+ktlint_standard_multiline-if-else = disabled
+ktlint_standard_multiline-loop = disabled
+ktlint_standard_enum-wrapping = disabled
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_spacing-between-declarations-with-comments = disabled
+ktlint_standard_spacing-between-declarations-with-annotations = disabled
+ktlint_standard_annotation = disabled
+# Trailing commas are neither required nor forbidden.
+ktlint_standard_trailing-comma-on-call-site = disabled
+ktlint_standard_trailing-comma-on-declaration-site = disabled
+# Aligned columns in test tables and frame layouts.
+ktlint_standard_no-multi-spaces = disabled
+# Section KDocs inside bodies are narrative, not API docs.
+ktlint_standard_kdoc = disabled

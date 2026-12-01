@@ -22,7 +22,8 @@ See [docs/architecture.md](docs/architecture.md#splitting-into-separate-repos).
 ## Requirements
 
 - macOS with Xcode 26.4 or later (needed for iOS and for the shared module's iOS tests)
-- JDK 17 or 21. Android Studio's bundled JDK works.
+- A JDK to launch Gradle (17 or newer). Gradle then runs on JDK 25, pinned in each build's
+  `gradle/gradle-daemon-jvm.properties` and downloaded automatically if missing.
 - Android SDK with platform 37
 - [xcodegen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 

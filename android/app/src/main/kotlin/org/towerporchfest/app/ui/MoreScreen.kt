@@ -25,10 +25,10 @@ private const val CREATOR_EMAIL = "alec@etherwalker.com"
 
 /** The More tab: about the app and, in debug builds, the way into Debug Settings. */
 @Composable
-fun MoreScreen(onOpenDebugSettings: () -> Unit) {
+fun MoreScreen(onOpenDebugSettings: () -> Unit, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         SectionHeader("About")
         ListItem(
             headlineContent = { Text(stringResource(R.string.app_name)) },

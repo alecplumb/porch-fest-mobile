@@ -27,12 +27,13 @@ private enum class HomeTab(val label: String, val icon: Int) {
 }
 
 @Composable
-fun HomeScreen(onPorchClick: (String) -> Unit, onOpenDebugSettings: () -> Unit) {
+fun HomeScreen(onPorchClick: (String) -> Unit, onOpenDebugSettings: () -> Unit, modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.PORCH) }
     // Keeps each tab's scroll position and text input when switching between them.
     val tabState = rememberSaveableStateHolder()
 
     Scaffold(
+        modifier = modifier,
         bottomBar = {
             NavigationBar {
                 HomeTab.entries.forEach { item ->

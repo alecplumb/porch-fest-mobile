@@ -33,11 +33,12 @@ import org.towerporchfest.shared.presentation.PorchDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PorchDetailScreen(porchId: String, onBack: () -> Unit) {
+fun PorchDetailScreen(porchId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: PorchDetailViewModel = koinViewModel(key = porchId) { parametersOf(porchId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = { Text(state.porch?.label.orEmpty()) },

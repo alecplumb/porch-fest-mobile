@@ -1,10 +1,10 @@
 import java.util.Properties
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    id("porchfest.android")
 }
 
 // Backend for debug builds. The default reaches a server on this machine from the
@@ -22,12 +22,9 @@ val localBaseUrl: String = run {
 
 android {
     namespace = "org.towerporchfest.app"
-    compileSdk = 37
 
     defaultConfig {
         applicationId = "org.towerporchfest.app"
-        minSdk = 26
-        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -49,26 +46,12 @@ android {
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
+    buildFeatures { buildConfig = true }
 
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

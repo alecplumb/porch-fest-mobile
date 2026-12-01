@@ -27,8 +27,9 @@ import org.towerporchfest.shared.AppConfig
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebugSettingsScreen(onBack: () -> Unit, config: AppConfig = koinInject()) {
+fun DebugSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, config: AppConfig = koinInject()) {
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = { Text("Debug Settings") },

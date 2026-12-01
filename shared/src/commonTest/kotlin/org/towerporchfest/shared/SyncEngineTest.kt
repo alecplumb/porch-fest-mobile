@@ -1,17 +1,17 @@
 package org.towerporchfest.shared
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.towerporchfest.shared.data.ScheduleFilter
 import org.towerporchfest.shared.data.SyncStatus
 import org.towerporchfest.shared.model.Amenity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SyncEngineTest {
     @Test

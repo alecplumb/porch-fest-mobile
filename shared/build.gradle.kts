@@ -1,23 +1,15 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.skie)
+    id("porchfest.kmp")
 }
-
-group = "org.towerporchfest.mobile"
-version = "0.1.0"
 
 kotlin {
     android {
         namespace = "org.towerporchfest.shared"
-        compileSdk = libs.versions.androidCompileSdk.get().toInt()
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-        withHostTest { }
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -58,7 +50,6 @@ kotlin {
             implementation(libs.sqldelight.native.driver)
         }
         commonTest.dependencies {
-            implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
             implementation(libs.turbine)

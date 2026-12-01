@@ -1,8 +1,6 @@
 package org.towerporchfest.shared.data
 
 import co.touchlab.kermit.Logger
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,14 +8,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
-import org.towerporchfest.shared.data.local.Porch_row as PorchRow
 import org.towerporchfest.shared.data.local.PorchFestDatabase
 import org.towerporchfest.shared.data.remote.PorchFestApi
 import org.towerporchfest.shared.data.remote.SnapshotDto
-import org.towerporchfest.shared.data.remote.SponsorDto
 import org.towerporchfest.shared.data.remote.SnapshotResponse
+import org.towerporchfest.shared.data.remote.SponsorDto
 import org.towerporchfest.shared.model.normalizeEndMinute
 import org.towerporchfest.shared.model.parseMinuteOfDay
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import org.towerporchfest.shared.data.local.Porch_row as PorchRow
 
 sealed interface SyncStatus {
     data object Idle : SyncStatus

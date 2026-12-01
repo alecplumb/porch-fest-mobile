@@ -1,11 +1,11 @@
 package org.towerporchfest.shared
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.towerporchfest.shared.data.ScheduleFilter
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class EventRepositoryTest {
     @Test

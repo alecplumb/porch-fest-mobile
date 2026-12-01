@@ -2,12 +2,6 @@ package org.towerporchfest.shared
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -18,6 +12,12 @@ import org.towerporchfest.shared.presentation.HomeViewModel
 import org.towerporchfest.shared.presentation.MapViewModel
 import org.towerporchfest.shared.presentation.ScheduleUiState
 import org.towerporchfest.shared.presentation.ScheduleViewModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Skips intermediate states until one satisfies [predicate]; fails on Turbine's timeout. */
 private suspend fun <T> ReceiveTurbine<T>.awaitUntil(predicate: (T) -> Boolean): T {

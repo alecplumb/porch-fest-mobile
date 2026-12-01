@@ -2,11 +2,6 @@ package org.towerporchfest.shared
 
 import app.cash.sqldelight.db.SqlDriver
 import io.ktor.client.engine.HttpClientEngine
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -21,6 +16,11 @@ import org.towerporchfest.shared.presentation.HomeViewModel
 import org.towerporchfest.shared.presentation.MapViewModel
 import org.towerporchfest.shared.presentation.PorchDetailViewModel
 import org.towerporchfest.shared.presentation.ScheduleViewModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /**
  * Koin resolves the graph at runtime, so a missing or mistyped definition would otherwise only

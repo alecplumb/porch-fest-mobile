@@ -1,11 +1,11 @@
 package org.towerporchfest.shared
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.towerporchfest.shared.model.formatMinuteOfDay
 import org.towerporchfest.shared.model.formatTimeRange
 import org.towerporchfest.shared.model.normalizeEndMinute
 import org.towerporchfest.shared.model.parseMinuteOfDay
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class FestivalTimeTest {
     @Test

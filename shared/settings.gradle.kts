@@ -1,4 +1,6 @@
 pluginManagement {
+    // Convention plugins (porchfest.*), shared with the other build.
+    includeBuild("../build-logic")
     repositories {
         google {
             content {
@@ -13,6 +15,9 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // One catalog for the whole repo, at its root.
+    versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }
     repositories {
         google {
             content {

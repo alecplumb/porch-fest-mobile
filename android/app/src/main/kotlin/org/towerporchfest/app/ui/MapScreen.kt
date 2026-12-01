@@ -31,6 +31,7 @@ import org.towerporchfest.shared.presentation.PorchDetailViewModel
 @Composable
 fun MapScreen(
     onOpenPorch: (String) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: MapViewModel = koinViewModel(),
     config: AppConfig = koinInject(),
 ) {
@@ -44,7 +45,7 @@ fun MapScreen(
         onPinClick = viewModel::selectPorch,
         onMapClick = { viewModel.selectPorch(null) },
         styleUrl = config.mapStyleUrl,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
     )
 
     state.selectedPorchId?.let { porchId ->

@@ -30,13 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.text.DateFormat
-import java.util.Date
 import org.koin.androidx.compose.koinViewModel
 import org.towerporchfest.shared.data.SyncStatus
 import org.towerporchfest.shared.model.ScheduleItem
 import org.towerporchfest.shared.presentation.ScheduleUiState
 import org.towerporchfest.shared.presentation.ScheduleViewModel
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun ScheduleScreen(

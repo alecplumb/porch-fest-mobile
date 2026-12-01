@@ -1,6 +1,6 @@
 #!/bin/sh
 # Xcode build phase: builds the shared Kotlin framework for the current configuration,
-# SDK and architecture into shared/build/xcode-frameworks/, where the app target links it.
+# SDK and architecture into shared/ios/build/xcode-frameworks/, where the app target links it.
 set -e
 
 # Xcode runs scripts without your shell profile, so JAVA_HOME is usually unset here, and the
@@ -16,4 +16,4 @@ if [ -z "$JAVA_HOME" ]; then
 fi
 
 cd "$SRCROOT/../shared"
-./gradlew embedAndSignAppleFrameworkForXcode
+./gradlew :ios:embedAndSignAppleFrameworkForXcode

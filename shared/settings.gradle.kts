@@ -34,7 +34,17 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-// This build is a single Kotlin Multiplatform module. The Android app pulls it in with
-// includeBuild("../shared") and depends on "org.towerporchfest.mobile:shared"; the iOS app
-// runs this build's embedAndSignAppleFrameworkForXcode task from an Xcode build phase.
+// Kotlin Multiplatform modules shared by both apps. The Android build pulls this build in with
+// includeBuild("../shared") and names each module by its coordinates (group from the parent
+// path, see porchfest.kmp); the iOS app runs :ios:embedAndSignAppleFrameworkForXcode from an
+// Xcode build phase. A :x:di module holds only kotlin-inject contributions, so the module
+// beside it stays framework-free (docs/DI.md).
 rootProject.name = "shared"
+
+include(":core:model")
+include(":core:viewmodel", ":core:viewmodel:di")
+include(":data", ":data:di", ":data:testing")
+include(":feature:porch", ":feature:porch:di")
+include(":feature:schedule", ":feature:schedule:di")
+include(":feature:map", ":feature:map:di")
+include(":ios")

@@ -16,8 +16,6 @@ lifecycle = "2.11.0"
 kermit = "2.2.0"
 # SKIE must support the Kotlin version above; check its compatibility table before raising Kotlin.
 skie = "0.10.16"
-# Koin goes away with the kotlin-inject migration (docs/DI.md).
-koin = "4.2.2"
 kotlinInject = "0.9.0"
 kotlinInjectAnvil = "0.1.7"
 
@@ -69,10 +67,6 @@ kotlin-inject-anvil-runtime = { module = "software.amazon.lastmile.kotlin.inject
 kotlin-inject-anvil-runtime-optional = { module = "software.amazon.lastmile.kotlin.inject.anvil:runtime-optional", version.ref = "kotlinInjectAnvil" }
 kotlin-inject-anvil-compiler = { module = "software.amazon.lastmile.kotlin.inject.anvil:compiler", version.ref = "kotlinInjectAnvil" }
 
-koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
-koin-core-viewmodel = { module = "io.insert-koin:koin-core-viewmodel", version.ref = "koin" }
-koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
-koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
 
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidxSplashscreen" }
@@ -92,8 +86,17 @@ maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "mapl
 junit = { module = "junit:junit", version.ref = "junit" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
-# The shared build's module, as the Android build names it (substituted by includeBuild("../shared")).
-porchfest-shared = { module = "org.towerporchfest.mobile:shared", version.ref = "shared" }
+# The shared build's modules, as the Android build names them (substituted by includeBuild("../shared")).
+# The group carries the module's parent path; see porchfest.kmp.
+shared-core-model = { module = "org.towerporchfest.mobile.core:model", version.ref = "shared" }
+shared-core-viewmodel-di = { module = "org.towerporchfest.mobile.core.viewmodel:di", version.ref = "shared" }
+shared-data-di = { module = "org.towerporchfest.mobile.data:di", version.ref = "shared" }
+shared-feature-porch = { module = "org.towerporchfest.mobile.feature:porch", version.ref = "shared" }
+shared-feature-porch-di = { module = "org.towerporchfest.mobile.feature.porch:di", version.ref = "shared" }
+shared-feature-schedule = { module = "org.towerporchfest.mobile.feature:schedule", version.ref = "shared" }
+shared-feature-schedule-di = { module = "org.towerporchfest.mobile.feature.schedule:di", version.ref = "shared" }
+shared-feature-map = { module = "org.towerporchfest.mobile.feature:map", version.ref = "shared" }
+shared-feature-map-di = { module = "org.towerporchfest.mobile.feature.map:di", version.ref = "shared" }
 
 # build-logic only: the plugin a convention plugin applies, and the APIs it configures.
 kotlinter-gradle = { module = "org.jmailen.gradle:kotlinter-gradle", version.ref = "kotlinter" }

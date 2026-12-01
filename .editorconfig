@@ -15,6 +15,9 @@ insert_final_newline = true
 
 # Composables are PascalCase by convention.
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Compose rules (io.nlopez): the one CompositionLocal the app defines carries the DI graph's
+# view model factory to every screen. Any other new one should be argued for here.
+compose_allowed_composition_locals = LocalViewModelFactory
 
 # Layout opinions the dense style contradicts, line by line and on purpose.
 ktlint_standard_statement-wrapping = disabled

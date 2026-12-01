@@ -10,13 +10,14 @@ it keeps working when festival-day cell coverage doesn't.
 
 | Directory  | What it is |
 |------------|------------|
-| `shared/`  | Kotlin Multiplatform module: networking, offline database, sync, and view models used by both apps |
+| `shared/`  | Kotlin Multiplatform modules: networking, offline database, sync, and view models used by both apps |
 | `android/` | Android app (Jetpack Compose) |
 | `ios/`     | iOS app (SwiftUI) |
-| `docs/`    | [Architecture](docs/architecture.md) and [CI runner setup](docs/ci-runner.md) |
+| `build-logic/`, `gradle/` | Gradle convention plugins and the version catalog, shared by `shared/` and `android/` |
+| `docs/`    | [Architecture](docs/architecture.md), [dependency injection](docs/DI.md) and [CI runner setup](docs/ci-runner.md) |
 | `tools/`   | `make-brand-assets.sh`, which rebuilds the icon, splash and logo from the website's art |
 
-Each directory builds on its own, so any of them can move to a separate repository later.
+`shared/`, `android/` and `ios/` are separate builds, so any of them can move to a separate repository later.
 See [docs/architecture.md](docs/architecture.md#splitting-into-separate-repos).
 
 ## Requirements
@@ -58,8 +59,10 @@ Run the **PorchFest** scheme on a simulator. The Xcode project file is generated
 
 **Tests**
 
-    (cd shared && ./gradlew check)     # shared code, on Android host and iOS simulator
-    (cd android && ./gradlew :app:testDebugUnitTest :app:lintDebug)
+    (cd shared && ./gradlew check)     # tests on Android host and iOS simulator, ktlint, Android Lint
+    (cd android && ./gradlew check)    # unit tests, ktlint, Android Lint
+
+`./gradlew formatKotlin` in either build fixes most ktlint complaints.
     (cd ios && xcodebuild test -project PorchFest.xcodeproj -scheme PorchFest \
         -destination "platform=iOS Simulator,name=iPhone 17")
 

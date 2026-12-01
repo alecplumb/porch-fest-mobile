@@ -17,7 +17,15 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import org.towerporchfest.app.BuildConfig
 import org.towerporchfest.app.R
+import org.towerporchfest.feature.map.MapScreen
+import org.towerporchfest.feature.more.AppInfo
+import org.towerporchfest.feature.more.MoreScreen
+import org.towerporchfest.feature.porch.PorchHomeScreen
+import org.towerporchfest.feature.schedule.ScheduleScreen
+import org.towerporchfest.model.AppConfig
 
 private enum class HomeTab(val label: String, val icon: Int) {
     PORCH("Porch", R.drawable.ic_porch),
@@ -27,7 +35,8 @@ private enum class HomeTab(val label: String, val icon: Int) {
 }
 
 @Composable
-fun HomeScreen(onPorchClick: (String) -> Unit, onOpenDebugSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(config: AppConfig, onPorchClick: (String) -> Unit, onOpenDebugSettings: () -> Unit, modifier: Modifier = Modifier) {
+    val appInfo = AppInfo(stringResource(R.string.app_name), BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.DEBUG)
     var tab by rememberSaveable { mutableStateOf(HomeTab.PORCH) }
     // Keeps each tab's scroll position and text input when switching between them.
     val tabState = rememberSaveableStateHolder()
@@ -52,8 +61,8 @@ fun HomeScreen(onPorchClick: (String) -> Unit, onOpenDebugSettings: () -> Unit, 
                 when (tab) {
                     HomeTab.PORCH -> PorchHomeScreen()
                     HomeTab.SCHEDULE -> ScheduleScreen(onPorchClick = onPorchClick)
-                    HomeTab.MAP -> MapScreen(onOpenPorch = onPorchClick)
-                    HomeTab.MORE -> MoreScreen(onOpenDebugSettings = onOpenDebugSettings)
+                    HomeTab.MAP -> MapScreen(mapStyleUrl = config.mapStyleUrl, onOpenPorch = onPorchClick)
+                    HomeTab.MORE -> MoreScreen(app = appInfo, onOpenDebugSettings = onOpenDebugSettings)
                 }
             }
         }

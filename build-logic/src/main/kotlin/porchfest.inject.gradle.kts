@@ -16,7 +16,10 @@ pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
     // module that merges it needs the annotations it carries.
     extensions.configure<KotlinMultiplatformExtension> { sourceSets.commonMain.dependencies { runtimes.forEach { api(lib(it)) } } }
     pluginManager.withPlugin("com.google.devtools.ksp") {
-        dependencies { for (target in listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64")) processors.forEach { add(target, lib(it)) } }
+        // Whichever of these targets the module has; the iOS framework module has no Android one.
+        for (target in listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64")) {
+            configurations.matching { it.name == target }.configureEach { processors.forEach { project.dependencies.add(target, lib(it)) } }
+        }
     }
 }
 

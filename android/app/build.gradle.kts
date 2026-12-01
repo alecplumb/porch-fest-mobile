@@ -1,10 +1,13 @@
+// The Android app: the DI graph, navigation and the tab host. Screens live in the feature modules.
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
     id("porchfest.android")
+    id("porchfest.inject")
 }
 
 // Backend for debug builds. The default reaches a server on this machine from the
@@ -56,32 +59,25 @@ android {
 }
 
 dependencies {
-    implementation(libs.porchfest.shared)
+    implementation(project(":core:ui"))
+    implementation(project(":feature:porch"))
+    implementation(project(":feature:schedule"))
+    implementation(project(":feature:map"))
+    implementation(project(":feature:more"))
 
-    implementation(platform(libs.androidx.compose.bom))
+    // The graph: AppComponent merges whatever these contribute.
+    implementation(libs.shared.core.viewmodel.di)
+    implementation(libs.shared.data.di)
+    implementation(libs.shared.feature.porch.di)
+    implementation(libs.shared.feature.schedule.di)
+    implementation(libs.shared.feature.map.di)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material3)
-    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.core.splashscreen)
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.json)
-
-    implementation(libs.androidx.core.splashscreen)
-    implementation(libs.coil.compose)
-    implementation(libs.coil.network.okhttp)
-
-    implementation(libs.koin.android)
-    implementation(libs.koin.androidx.compose)
-
-    // Used only inside map/maplibre; the rest of the app talks to map/FestivalMap.kt.
-    implementation(libs.maplibre.android)
-
-    testImplementation(libs.junit)
 }

@@ -5,6 +5,8 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 
 plugins {
     id("porchfest.lint")
@@ -12,7 +14,10 @@ plugins {
     id("com.android.lint")
 }
 
-group = "org.towerporchfest.mobile"
+// Coordinates the Android build uses to name a module across the composite. Several modules are
+// called "di", so the group carries the parent path: :feature:porch:di is
+// org.towerporchfest.mobile.feature.porch:di.
+group = listOf("org.towerporchfest.mobile", parent?.path.orEmpty().trim(':').replace(':', '.')).filter { it.isNotEmpty() }.joinToString(".")
 version = "0.1.0"
 
 extensions.configure<KotlinMultiplatformExtension> {
@@ -24,5 +29,8 @@ extensions.configure<KotlinMultiplatformExtension> {
     }
     iosArm64()
     iosSimulatorArm64()
+    // The SQLDelight plugin links SQLite only into the module that applies it. A module whose
+    // tests run the real data layer needs it in its own test binary too.
+    targets.withType<KotlinNativeTarget>().configureEach { binaries.withType<TestExecutable>().configureEach { linkerOpts("-lsqlite3") } }
     sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
 }

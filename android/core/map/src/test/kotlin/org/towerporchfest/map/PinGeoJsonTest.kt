@@ -11,7 +11,7 @@ import org.towerporchfest.model.MapPin
 
 class PinGeoJsonTest {
     @Test
-    fun pinsBecomeAFeatureCollectionWithLongitudeFirst() {
+    fun `pins become afeature collection with longitude first`() {
         val pins = listOf(
             MapPin("porch-blue", "#7 Blue Porch", 7, latitude = 36.765, longitude = -119.805, performanceCount = 3, sponsored = true),
             MapPin("porch-plain", "9 Wishon Ave", null, latitude = 36.76, longitude = -119.8, performanceCount = 0, sponsored = false),
@@ -36,7 +36,7 @@ class PinGeoJsonTest {
     }
 
     @Test
-    fun noPinsIsStillValidGeoJson() {
+    fun `no pins is still valid geo json`() {
         val root = Json.parseToJsonElement(emptyList<MapPin>().toGeoJson()).jsonObject
         assertEquals(0, root.getValue("features").jsonArray.size)
     }

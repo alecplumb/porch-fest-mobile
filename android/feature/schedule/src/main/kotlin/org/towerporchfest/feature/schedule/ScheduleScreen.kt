@@ -27,8 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.towerporchfest.data.SyncStatus
 import org.towerporchfest.feature.schedule.ScheduleUiState
@@ -47,8 +45,6 @@ fun ScheduleScreen(
 
     // Sync whenever the app comes to the foreground. SyncEngine ignores overlapping calls,
     // and an unchanged schedule costs one small 304 response.
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
-
     ScheduleContent(
         state = state,
         onSearchChange = viewModel::setSearch,

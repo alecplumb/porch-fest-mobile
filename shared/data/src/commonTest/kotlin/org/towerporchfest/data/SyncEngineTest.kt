@@ -1,8 +1,13 @@
 package org.towerporchfest.data
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import org.towerporchfest.data.remote.ApiException
 import org.towerporchfest.data.testing.FakeServer
 import org.towerporchfest.data.testing.Fixtures
 import org.towerporchfest.data.testing.TestGraph
@@ -14,9 +19,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SyncEngineTest {
     @Test
-    fun firstSyncStoresTheSnapshot() = runTest {
+    fun `first sync stores the snapshot`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
 
         assertTrue(graph.syncEngine.sync())
@@ -33,7 +39,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun sponsorsComeFromTheServerListIncludingThoseWithoutAPorch() = runTest {
+    fun `sponsors come from the server list including those without aporch`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
         graph.syncEngine.sync()
 
@@ -49,7 +55,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun withoutAServerListSponsorsAreDerivedFromPorches() = runTest {
+    fun `without aserver list sponsors are derived from porches`() = runTest {
         // No "sponsors" key at all, like a backend that predates the list.
         val server = FakeServer(body = Fixtures.SNAPSHOT_WITHOUT_SPONSOR_LIST)
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler), server)
@@ -63,7 +69,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun secondSyncSendsTheEtagAndKeepsDataOnNotModified() = runTest {
+    fun `second sync sends the etag and keeps data on not modified`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
         graph.syncEngine.sync()
 
@@ -76,7 +82,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun newSnapshotReplacesEverythingIncludingDeletedRows() = runTest {
+    fun `new snapshot replaces everything including deleted rows`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
         graph.syncEngine.sync()
 
@@ -93,7 +99,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun failedSyncReportsTheErrorAndKeepsOfflineData() = runTest {
+    fun `failed sync reports the error and keeps offline data`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
         graph.syncEngine.sync()
 
@@ -109,7 +115,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun snapshotFromANewerSchemaIsRejectedWithoutTouchingData() = runTest {
+    fun `snapshot from anewer schema is rejected without touching data`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
         graph.syncEngine.sync()
 
@@ -120,5 +126,67 @@ class SyncEngineTest {
         val status = assertIs<SyncStatus.Failed>(graph.syncEngine.status.value)
         assertTrue("update" in status.message)
         assertEquals(3, graph.repository.schedule(ScheduleFilter()).first().size)
+    }
+
+    @Test fun `a snapshot from a newer schema is reported as needing an update`() = runTest {
+        val graph = TestGraph(UnconfinedTestDispatcher(testScheduler), FakeServer(body = Fixtures.FUTURE_SCHEMA))
+
+        assertFalse(graph.syncEngine.sync())
+
+        assertEquals(ApiException.Kind.UNSUPPORTED_VERSION, assertIs<SyncStatus.Failed>(graph.syncEngine.status.value).kind)
+    }
+
+    @Test fun `a network that is down is retried twice then reported as unreachable`() = runTest {
+        val graph = TestGraph(UnconfinedTestDispatcher(testScheduler))
+        graph.server.error = IOException("no route to host")
+
+        assertFalse(graph.syncEngine.sync())
+
+        assertEquals(3, graph.server.sentEtags.size)
+        val failed = assertIs<SyncStatus.Failed>(graph.syncEngine.status.value)
+        assertEquals(ApiException.Kind.UNREACHABLE, failed.kind)
+        // Written for the user: none of the exception's own text leaks through.
+        assertFalse("route" in failed.message)
+    }
+
+    @Test fun `a server error is not retried and carries its kind`() = runTest {
+        val graph = TestGraph(UnconfinedTestDispatcher(testScheduler)).also { it.server.failing = true }
+
+        assertFalse(graph.syncEngine.sync())
+
+        assertEquals(1, graph.server.sentEtags.size)
+        assertEquals(ApiException.Kind.HTTP, assertIs<SyncStatus.Failed>(graph.syncEngine.status.value).kind)
+    }
+
+    @Test fun `a body that is not a snapshot is a bad response`() = runTest {
+        for (body in listOf("<html>captive portal</html>", "[]", """{"genres": []}""")) {
+            val graph = TestGraph(UnconfinedTestDispatcher(testScheduler), FakeServer(body = body))
+
+            assertFalse(graph.syncEngine.sync())
+
+            assertEquals(ApiException.Kind.BAD_RESPONSE, assertIs<SyncStatus.Failed>(graph.syncEngine.status.value).kind, body)
+        }
+    }
+
+    @Test fun `a null where the snapshot has a default does not fail the sync`() = runTest {
+        val body = Fixtures.SNAPSHOT.replace(""""name": "Blue Porch"""", """"name": null""")
+        val graph = TestGraph(UnconfinedTestDispatcher(testScheduler), FakeServer(body = body))
+
+        assertTrue(graph.syncEngine.sync())
+
+        assertEquals("#7 123 Olive Ave", graph.repository.porch("porch-blue").first()!!.label)
+    }
+
+    @Test fun `callers during a sync share it and requests name the app`() = runTest {
+        // A standard dispatcher, so the first sync is still queued when the second caller arrives.
+        val graph = TestGraph(StandardTestDispatcher(testScheduler))
+
+        val first = async { graph.syncEngine.sync() }
+        val second = async { graph.syncEngine.sync() }
+
+        assertTrue(first.await())
+        assertTrue(second.await())
+        assertEquals(1, graph.server.sentEtags.size)
+        assertEquals(listOf<String?>("PorchFest/test"), graph.server.userAgents)
     }
 }

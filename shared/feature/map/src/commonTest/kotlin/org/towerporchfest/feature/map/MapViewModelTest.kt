@@ -2,6 +2,7 @@ package org.towerporchfest.feature.map
 
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -14,6 +15,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
 
@@ -24,7 +26,7 @@ class MapViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun mapSelectionIsDroppedWhenASyncRemovesThePorch() = runTest(dispatcher) {
+    fun `map selection is dropped when async removes the porch`() = runTest(dispatcher) {
         val graph = TestGraph(dispatcher).also { it.syncEngine.sync() }
         val viewModel = MapViewModel(graph.repository, graph.syncEngine)
 

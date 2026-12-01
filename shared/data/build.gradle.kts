@@ -17,8 +17,7 @@ kotlin {
             api(libs.ktor.client.core)
             api(libs.sqldelight.runtime)
             implementation(libs.kotlinx.serialization.json)
-            implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.ktor.client.logging)
             implementation(libs.sqldelight.coroutines)
             implementation(libs.kermit)
         }

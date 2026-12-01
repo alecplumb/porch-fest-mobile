@@ -9,6 +9,7 @@ import org.towerporchfest.feature.porch.HomeViewModel
 import org.towerporchfest.feature.porch.PorchDetailViewModel
 import org.towerporchfest.feature.schedule.ScheduleViewModel
 import org.towerporchfest.model.AppConfig
+import org.towerporchfest.model.UserAgent
 import kotlin.reflect.KClass
 
 /** Swift-facing entry point to the shared code. The DI library's own API stays out of Swift. */
@@ -17,10 +18,13 @@ object SharedApp {
         private set
 
     /** Call once from the SwiftUI `App` initialiser, before any view asks for a view model. */
-    fun start(config: AppConfig) {
+    fun start(config: AppConfig, userAgent: UserAgent) {
         check(!::component.isInitialized) { "SharedApp.start called twice" }
-        component = createIosComponent(config)
+        component = createIosComponent(config, userAgent)
     }
+
+    /** Brings the offline data up to date in the background. Call at launch and on every return to the foreground. */
+    fun requestSync() = component.syncEngine.requestSync()
 }
 
 /**

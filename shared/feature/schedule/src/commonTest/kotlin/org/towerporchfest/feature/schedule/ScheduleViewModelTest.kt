@@ -2,6 +2,7 @@ package org.towerporchfest.feature.schedule
 
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -16,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ScheduleViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
 
@@ -26,7 +28,7 @@ class ScheduleViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun startsEmptyThenShowsSectionsAfterRefresh() = runTest(dispatcher) {
+    fun `starts empty then shows sections after refresh`() = runTest(dispatcher) {
         val graph = TestGraph(dispatcher)
         val viewModel = ScheduleViewModel(graph.repository, graph.syncEngine)
 
@@ -46,7 +48,7 @@ class ScheduleViewModelTest {
     }
 
     @Test
-    fun genreAndSearchFiltersNarrowTheSchedule() = runTest(dispatcher) {
+    fun `genre and search filters narrow the schedule`() = runTest(dispatcher) {
         val graph = TestGraph(dispatcher).also { it.syncEngine.sync() }
         val viewModel = ScheduleViewModel(graph.repository, graph.syncEngine)
 
@@ -68,7 +70,7 @@ class ScheduleViewModelTest {
     }
 
     @Test
-    fun offlineWithNothingSyncedReportsNoDataAndTheFailure() = runTest(dispatcher) {
+    fun `offline with nothing synced reports no data and the failure`() = runTest(dispatcher) {
         val graph = TestGraph(dispatcher).also { it.server.failing = true }
         val viewModel = ScheduleViewModel(graph.repository, graph.syncEngine)
 

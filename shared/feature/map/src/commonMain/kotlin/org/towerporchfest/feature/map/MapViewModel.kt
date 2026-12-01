@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import org.towerporchfest.data.EventRepository
 import org.towerporchfest.data.SyncEngine
 import org.towerporchfest.model.MapPin
@@ -34,7 +33,11 @@ class MapViewModel(
     /** Pass null to clear the selection. */
     fun selectPorch(porchId: String?) = selectedPorchId.update { porchId }
 
-    fun refresh() {
-        viewModelScope.launch { syncEngine.sync() }
+    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
+    fun refresh() = syncEngine.requestSync()
+
+    /** [refresh] for a caller that shows progress until it is done, such as pull to refresh on iOS. */
+    suspend fun awaitRefresh() {
+        syncEngine.sync()
     }
 }

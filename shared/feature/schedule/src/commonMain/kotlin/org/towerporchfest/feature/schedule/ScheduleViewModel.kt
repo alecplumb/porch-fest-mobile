@@ -2,15 +2,16 @@ package org.towerporchfest.feature.schedule
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import org.towerporchfest.data.EventRepository
 import org.towerporchfest.data.ScheduleFilter
 import org.towerporchfest.data.SyncEngine
@@ -42,7 +43,10 @@ class ScheduleViewModel(
     private val search = MutableStateFlow("")
     private val selectedGenre = MutableStateFlow<Genre?>(null)
 
-    private val filter = combine(search, selectedGenre) { text, genre -> ScheduleFilter(text, genre?.id) }
+    // The text field shows every keystroke at once (state reads `search` directly); the query
+    // waits for a pause in typing so each letter doesn't run its own search.
+    @OptIn(FlowPreview::class)
+    private val filter = combine(search.debounce(SEARCH_DEBOUNCE_MILLIS), selectedGenre) { text, genre -> ScheduleFilter(text, genre?.id) }
 
     private val sections = filter
         .flatMapLatest { repository.schedule(it) }
@@ -63,10 +67,16 @@ class ScheduleViewModel(
     /** Pass null to clear the genre filter. */
     fun selectGenre(genre: Genre?) = selectedGenre.update { genre }
 
-    fun refresh() {
-        viewModelScope.launch { syncEngine.sync() }
+    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
+    fun refresh() = syncEngine.requestSync()
+
+    /** [refresh] for a caller that shows progress until it is done, such as pull to refresh on iOS. */
+    suspend fun awaitRefresh() {
+        syncEngine.sync()
     }
 }
+
+private const val SEARCH_DEBOUNCE_MILLIS = 250L
 
 internal fun List<ScheduleItem>.toSections(): List<ScheduleSection> =
     groupBy { it.startMinute }

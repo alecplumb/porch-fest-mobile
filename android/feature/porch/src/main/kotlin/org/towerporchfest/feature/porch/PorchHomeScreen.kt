@@ -36,8 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import org.towerporchfest.feature.porch.HomeUiState
@@ -54,7 +52,6 @@ import org.towerporchfest.ui.theme.BrandIndigo
 @Composable
 fun PorchHomeScreen(viewModel: HomeViewModel = injectedViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     PorchHomeContent(state = state, onRefresh = viewModel::refresh)
 }
 

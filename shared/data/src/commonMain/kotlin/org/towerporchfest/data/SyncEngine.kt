@@ -1,14 +1,20 @@
 package org.towerporchfest.data
 
-import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.towerporchfest.data.local.PorchFestDatabase
+import org.towerporchfest.data.remote.ApiException
 import org.towerporchfest.data.remote.PorchFestApi
 import org.towerporchfest.data.remote.SnapshotDto
 import org.towerporchfest.data.remote.SnapshotResponse
@@ -22,32 +28,52 @@ import org.towerporchfest.data.local.Porch_row as PorchRow
 sealed interface SyncStatus {
     data object Idle : SyncStatus
     data object Syncing : SyncStatus
-    /** The last attempt failed; whatever was synced before is still available offline. */
-    data class Failed(val message: String) : SyncStatus
+    /**
+     * The last attempt failed; whatever was synced before is still available offline. [message]
+     * is written for the user. [kind] is null when the failure was not the backend's doing.
+     */
+    data class Failed(val kind: ApiException.Kind?, val message: String) : SyncStatus
 }
 
 /**
  * Keeps the local database in step with the backend. Each sync is one conditional GET of the
  * whole snapshot; when the server has new data, every table is replaced in a single transaction,
  * which also removes anything deleted on the server.
+ *
+ * A sync runs in the app's [scope], not the caller's: leaving the screen that asked for it does
+ * not abandon a half-finished download, and everyone who asks while one is running waits for
+ * that same one.
  */
 class SyncEngine(
     private val api: PorchFestApi,
     private val database: PorchFestDatabase,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val scope: CoroutineScope,
+    // Blocking SQLite and the HTTP call: IO, not Default.
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val nowEpochMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
-    private val log = Logger.withTag("SyncEngine")
-    private val mutex = Mutex()
+    // Guards inFlight only; the sync itself runs outside it.
+    private val lock = Mutex()
+    private var inFlight: Deferred<Boolean>? = null
     private val _status = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
 
     /**
-     * Runs one sync and returns true when local data is now current. Safe to call from
-     * anywhere at any time: a call made while another sync is running returns false at once.
+     * Brings local data up to date and returns true when it now is. Safe to call from anywhere
+     * at any time: a call made while a sync is running waits for that sync and gets its result.
+     * Cancelling the caller stops the waiting, not the sync.
      */
     suspend fun sync(): Boolean {
-        if (!mutex.tryLock()) return false
+        val running = lock.withLock { inFlight?.takeIf { it.isActive } ?: scope.async { run() }.also { inFlight = it } }
+        return running.await()
+    }
+
+    /** [sync] for callers with nothing to wait for, such as the app coming to the foreground. */
+    fun requestSync() {
+        scope.launch { sync() }
+    }
+
+    private suspend fun run(): Boolean {
         try {
             _status.value = SyncStatus.Syncing
             withContext(dispatcher) { syncOnce() }
@@ -56,12 +82,14 @@ class SyncEngine(
         } catch (e: CancellationException) {
             _status.value = SyncStatus.Idle
             throw e
-        } catch (e: Exception) {
-            log.w(e) { "Sync failed" }
-            _status.value = SyncStatus.Failed(e.message ?: "Could not reach the server")
+        } catch (e: ApiException) {
+            log.w { "sync: failed (${e.kind}): ${e.cause ?: e.message}" }
+            _status.value = SyncStatus.Failed(e.kind, e.message)
             return false
-        } finally {
-            mutex.unlock()
+        } catch (e: Exception) {
+            log.e(e) { "sync: failed unexpectedly" }
+            _status.value = SyncStatus.Failed(null, "Something went wrong updating the schedule.")
+            return false
         }
     }
 
@@ -75,11 +103,8 @@ class SyncEngine(
             SnapshotResponse.NotModified -> queries.touchSyncMeta(nowEpochMillis())
             is SnapshotResponse.Fresh -> {
                 val snapshot = response.snapshot
-                if (snapshot.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
-                    throw UnsupportedSnapshotException()
-                }
                 replaceAll(snapshot, response.etag)
-                log.i { "Synced ${snapshot.performances.size} performances at ${snapshot.porches.size} porches" }
+                log.i { "sync: stored ${snapshot.performances.size} performances at ${snapshot.porches.size} porches" }
             }
         }
     }
@@ -183,12 +208,4 @@ class SyncEngine(
             )
         }
     }
-
-    internal companion object {
-        /** Highest snapshot `schema_version` this build understands. */
-        const val SUPPORTED_SCHEMA_VERSION = 1
-    }
 }
-
-internal class UnsupportedSnapshotException :
-    Exception("This version of the app is out of date. Please update to see the latest schedule.")

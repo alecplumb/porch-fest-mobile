@@ -24,3 +24,9 @@ object FestivalMapDefaults {
     const val LONGITUDE: Double = -119.805
     const val ZOOM: Double = 14.0
 }
+
+/**
+ * What the app calls itself to the backend, e.g. `PorchFest/0.1.0 (Android)`. A named type
+ * so the graph can carry it without a qualifier; each app builds it from its own version.
+ */
+class UserAgent(val value: String)

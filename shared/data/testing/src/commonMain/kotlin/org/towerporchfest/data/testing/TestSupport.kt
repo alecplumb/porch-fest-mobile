@@ -8,11 +8,15 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.towerporchfest.data.EventRepository
 import org.towerporchfest.data.SyncEngine
 import org.towerporchfest.data.local.PorchFestDatabase
 import org.towerporchfest.data.remote.PorchFestApi
 import org.towerporchfest.data.remote.createHttpClient
+import org.towerporchfest.model.AppConfig
+import org.towerporchfest.model.UserAgent
 
 /** A fresh in-memory database with the schema created. */
 expect fun createTestDriver(): SqlDriver
@@ -23,11 +27,17 @@ expect fun createTestDriver(): SqlDriver
  */
 class FakeServer(var body: String = Fixtures.SNAPSHOT, var etag: String = "\"v1\"") {
     var failing = false
+
+    /** Thrown instead of answering, to stand in for a network that is down. */
+    var error: Throwable? = null
+    val userAgents = mutableListOf<String?>()
     val sentEtags = mutableListOf<String?>()
 
     val engine = MockEngine { request ->
         val sent = request.headers[HttpHeaders.IfNoneMatch]
         sentEtags += sent
+        userAgents += request.headers[HttpHeaders.UserAgent]
+        error?.let { throw it }
         when {
             failing -> respond("boom", HttpStatusCode.InternalServerError)
             sent == etag -> respond("", HttpStatusCode.NotModified, headersOf(HttpHeaders.ETag, etag))
@@ -45,9 +55,12 @@ class TestGraph(dispatcher: CoroutineDispatcher, val server: FakeServer = FakeSe
     var now = 1_000L
     val database = PorchFestDatabase(createTestDriver())
     val repository = EventRepository(database, dispatcher)
+    /** Stands in for the app scope; everything in it runs on the test's [dispatcher]. */
+    val scope = CoroutineScope(SupervisorJob() + dispatcher)
     val syncEngine = SyncEngine(
-        api = PorchFestApi(createHttpClient(server.engine), "http://test"),
+        api = PorchFestApi(createHttpClient(server.engine, AppConfig("http://test", "test", AppConfig.DEFAULT_MAP_STYLE_URL), UserAgent("PorchFest/test"))),
         database = database,
+        scope = scope,
         dispatcher = dispatcher,
         nowEpochMillis = { now },
     )

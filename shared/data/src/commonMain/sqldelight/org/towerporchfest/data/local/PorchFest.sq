@@ -132,9 +132,9 @@ SELECT
 FROM performance_row pf
 JOIN performer_row pr ON pr.id = pf.performer_id
 JOIN porch_row po ON po.id = pf.porch_id
-WHERE (pr.name LIKE ('%' || :search || '%')
-       OR po.name LIKE ('%' || :search || '%')
-       OR po.street_address LIKE ('%' || :search || '%'))
+WHERE (pr.name LIKE ('%' || :search || '%') ESCAPE '\'
+       OR po.name LIKE ('%' || :search || '%') ESCAPE '\'
+       OR po.street_address LIKE ('%' || :search || '%') ESCAPE '\')
   AND (:genreId IS NULL OR EXISTS (
         SELECT 1 FROM performer_genre pg2
          WHERE pg2.performer_id = pr.id AND pg2.genre_id = :genreId))

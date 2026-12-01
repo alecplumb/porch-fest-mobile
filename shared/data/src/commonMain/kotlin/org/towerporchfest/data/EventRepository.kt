@@ -5,6 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.towerporchfest.data.local.PorchFestDatabase
@@ -26,12 +27,13 @@ data class ScheduleFilter(
 /** Read side of the offline database. Every flow re-emits when a sync replaces the data. */
 class EventRepository(
     database: PorchFestDatabase,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    // The queries block on SQLite: IO, not Default.
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val queries = database.porchFestQueries
 
     fun schedule(filter: ScheduleFilter): Flow<List<ScheduleItem>> =
-        queries.scheduleRows(search = filter.search.trim(), genreId = filter.genreId?.toLong())
+        queries.scheduleRows(search = filter.search.trim().escapeLike(), genreId = filter.genreId?.toLong())
             .asFlow()
             .mapToList(dispatcher)
             .map { rows ->
@@ -152,3 +154,6 @@ class EventRepository(
             .mapToOneOrNull(dispatcher)
             .map { it?.last_synced_at }
 }
+
+/** Makes user text literal inside a LIKE pattern; the queries declare `ESCAPE '\\'`. */
+private fun String.escapeLike(): String = replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

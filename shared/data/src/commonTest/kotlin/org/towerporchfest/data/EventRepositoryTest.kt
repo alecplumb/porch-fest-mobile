@@ -1,5 +1,6 @@
 package org.towerporchfest.data
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -9,9 +10,10 @@ import org.towerporchfest.data.testing.TestGraph
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class EventRepositoryTest {
     @Test
-    fun scheduleIsOrderedByStartTimeWithJoinedDetails() = runTest {
+    fun `schedule is ordered by start time with joined details`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler)).also { it.syncEngine.sync() }
 
         val schedule = graph.repository.schedule(ScheduleFilter()).first()
@@ -29,7 +31,7 @@ class EventRepositoryTest {
     }
 
     @Test
-    fun searchMatchesPerformerPorchOrAddressIgnoringCase() = runTest {
+    fun `search matches performer porch or address ignoring case`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler)).also { it.syncEngine.sync() }
         suspend fun ids(search: String) =
             graph.repository.schedule(ScheduleFilter(search = search)).first().map { it.performanceId }
@@ -41,7 +43,7 @@ class EventRepositoryTest {
     }
 
     @Test
-    fun genreFilterAndGenreListOnlyCoverGenresInUse() = runTest {
+    fun `genre filter and genre list only cover genres in use`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler)).also { it.syncEngine.sync() }
 
         val rock = graph.repository.schedule(ScheduleFilter(genreId = 1)).first()
@@ -55,7 +57,7 @@ class EventRepositoryTest {
     }
 
     @Test
-    fun mapPinsAndPorchPerformances() = runTest {
+    fun `map pins and porch performances`() = runTest {
         val graph = TestGraph(UnconfinedTestDispatcher(testScheduler)).also { it.syncEngine.sync() }
 
         val pins = graph.repository.mapPins().first().associateBy { it.porchId }
@@ -66,5 +68,15 @@ class EventRepositoryTest {
 
         val sets = graph.repository.performancesAt("porch-plain").first()
         assertEquals(listOf("Solo Sam", "Night Owls"), sets.map { it.performerName })
+    }
+
+    @Test fun `percent and underscore in a search are literal and not wildcards`() = runTest {
+        val graph = TestGraph(UnconfinedTestDispatcher(testScheduler)).also { it.syncEngine.sync() }
+        suspend fun count(search: String) = graph.repository.schedule(ScheduleFilter(search = search)).first().size
+
+        assertEquals(0, count("%"))
+        assertEquals(0, count("_"))
+        assertEquals(0, count("Ol_ve"))
+        assertEquals(1, count("Olive"))
     }
 }

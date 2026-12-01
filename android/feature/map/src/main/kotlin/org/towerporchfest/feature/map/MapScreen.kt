@@ -16,8 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.towerporchfest.feature.map.MapViewModel
 import org.towerporchfest.feature.porch.PorchDetailContent
@@ -34,8 +32,6 @@ fun MapScreen(
     viewModel: MapViewModel = injectedViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
 
     FestivalMap(
         pins = state.pins,

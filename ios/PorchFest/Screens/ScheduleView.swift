@@ -2,21 +2,41 @@ import Shared
 import SwiftUI
 
 struct ScheduleView: View {
-    @State private var scope = ScreenScope()
-    @State private var observed: ScheduleUiState?
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var model = ScreenModel({ $0.scheduleViewModel() }, state: \.state)
+    // The search field's own text. Binding the field straight to the view model's state would
+    // feed each keystroke back through an asynchronous flow, which can drop characters.
+    @State private var searchText = ""
 
     var body: some View {
-        let viewModel = scope.viewModels.scheduleViewModel()
-        let state = observed ?? viewModel.state.value
+        let state = model.state
 
+        ScheduleList(state: state) { genre in
+            model.viewModel.selectGenre(genre: state.selectedGenre == genre ? nil : genre)
+        }
+        .navigationTitle("Schedule")
+        .searchable(text: $searchText, prompt: "Bands, porches, streets")
+        .onChange(of: searchText) { _, text in model.viewModel.setSearch(text: text) }
+        // The spinner stays until the sync has finished, not just until it has been asked for.
+        .refreshable {
+            // Kotlin objects may be used from any thread, which Swift has no way to know.
+            nonisolated(unsafe) let viewModel = model.viewModel
+            try? await viewModel.awaitRefresh()
+        }
+        .task { await model.observe() }
+    }
+}
+
+/// The schedule without its view model, so it can be previewed.
+private struct ScheduleList: View {
+    let state: ScheduleUiState
+    let onGenreTap: (Genre) -> Void
+
+    var body: some View {
         List {
             // Filters and sync status scroll with the list, under the navigation title and search field.
             Section {
-                GenreChips(state: state) { genre in
-                    viewModel.selectGenre(genre: state.selectedGenre == genre ? nil : genre)
-                }
-                .listRowInsets(EdgeInsets())
+                GenreChips(genres: state.genres, selected: state.selectedGenre, onTap: onGenreTap)
+                    .listRowInsets(EdgeInsets())
                 SyncBanner(state: state)
             }
             .listRowSeparator(.hidden)
@@ -36,23 +56,6 @@ struct ScheduleView: View {
             if state.sections.isEmpty {
                 EmptyScheduleView(state: state)
             }
-        }
-        .navigationTitle("Schedule")
-        .searchable(
-            text: Binding(get: { state.search }, set: { viewModel.setSearch(text: $0) }),
-            prompt: "Bands, porches, streets"
-        )
-        .refreshable { viewModel.refresh() }
-        // Collects the shared StateFlow while the screen is visible.
-        .task {
-            for await next in viewModel.state {
-                observed = next
-            }
-        }
-        // Sync at launch and whenever the app returns to the foreground. The shared SyncEngine
-        // ignores overlapping calls, and an unchanged schedule costs one small 304 response.
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active { viewModel.refresh() }
         }
     }
 }
@@ -80,28 +83,59 @@ private struct ScheduleRow: View {
 }
 
 private struct GenreChips: View {
-    let state: ScheduleUiState
+    let genres: [Genre]
+    let selected: Genre?
     let onTap: (Genre) -> Void
 
     var body: some View {
-        if !state.genres.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
+        if !genres.isEmpty {
+            ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(state.genres, id: \.id) { genre in
-                        let selected = state.selectedGenre == genre
-                        Button(genre.name) { onTap(genre) }
+                    ForEach(genres, id: \.id) { genre in
+                        // A toggle, so VoiceOver announces it as selected or not without help.
+                        Toggle(genre.name, isOn: Binding(get: { selected == genre }, set: { _ in onTap(genre) }))
+                            .toggleStyle(.button)
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
-                            .tint(selected ? Color.accentColor : Color.gray)
-                            .foregroundStyle(selected ? Color.accentColor : Color.primary)
-                            .fontWeight(selected ? .semibold : .regular)
-                            .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
             }
+            .scrollIndicators(.hidden)
         }
+    }
+}
+
+/// What the line under the filters says: when the schedule was last updated, or why it wasn't.
+struct SyncMessage: Equatable {
+    let text: String
+    let isError: Bool
+
+    init?(state: ScheduleUiState) {
+        let lastSynced = state.lastSyncedAtEpochMillis.map { Self.format(epochMillis: $0.int64Value) }
+        switch onEnum(of: state.sync) {
+        case .failed(let failure):
+            if let lastSynced {
+                self.init(text: "Couldn't update. Showing the schedule saved \(lastSynced).", isError: true)
+            } else {
+                // Written for the user by the shared code; never an exception's own text.
+                self.init(text: failure.message, isError: true)
+            }
+        case .idle, .syncing:
+            guard let lastSynced else { return nil }
+            self.init(text: "Updated \(lastSynced)", isError: false)
+        }
+    }
+
+    private init(text: String, isError: Bool) {
+        self.text = text
+        self.isError = isError
+    }
+
+    private static func format(epochMillis: Int64) -> String {
+        Date(timeIntervalSince1970: TimeInterval(epochMillis) / 1000)
+            .formatted(date: .abbreviated, time: .shortened)
     }
 }
 
@@ -109,24 +143,11 @@ private struct SyncBanner: View {
     let state: ScheduleUiState
 
     var body: some View {
-        if let message {
+        if let message = SyncMessage(state: state) {
             Text(message.text)
                 .font(.caption)
-                .foregroundStyle(message.isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .foregroundStyle(message.isError ? Color.red : Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var message: (text: String, isError: Bool)? {
-        let lastSynced = state.lastSyncedAtEpochMillis.map { formatSyncTime(epochMillis: $0.int64Value) }
-        switch onEnum(of: state.sync) {
-        case .failed(let failure):
-            if let lastSynced {
-                return ("Couldn't update. Showing the schedule saved \(lastSynced).", true)
-            }
-            return ("Couldn't load the schedule: \(failure.message)", true)
-        case .idle, .syncing:
-            return lastSynced.map { ("Updated \($0)", false) }
         }
     }
 }
@@ -151,7 +172,15 @@ private struct EmptyScheduleView: View {
     }
 }
 
-private func formatSyncTime(epochMillis: Int64) -> String {
-    Date(timeIntervalSince1970: TimeInterval(epochMillis) / 1000)
-        .formatted(date: .abbreviated, time: .shortened)
-}
+#if DEBUG
+    #Preview("Schedule") {
+        NavigationStack {
+            ScheduleList(state: PreviewData.scheduleState, onGenreTap: { _ in })
+                .navigationTitle("Schedule")
+        }
+    }
+
+    #Preview("Offline, nothing saved") {
+        ScheduleList(state: PreviewData.offlineScheduleState, onGenreTap: { _ in })
+    }
+#endif

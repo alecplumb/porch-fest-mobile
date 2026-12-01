@@ -1,46 +1,43 @@
+import Shared
 import SwiftUI
 
-/// Navigation value for a porch's detail page.
-struct PorchRoute: Hashable {
-    let porchId: String
-}
-
-enum RootTab: String {
-    case porch, schedule, map, more
-}
-
 struct RootView: View {
-    // Pass `-initialTab map` (or schedule, more) as a launch argument to open on that tab, for
-    // screenshots and UI tests.
-    @State private var tab = RootTab(rawValue: UserDefaults.standard.string(forKey: "initialTab") ?? "") ?? .porch
+    @Environment(AppRouter.self) private var router
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TabView(selection: $tab) {
-            NavigationStack {
-                PorchHomeView()
-            }
-            .tabItem { Label("Porch", systemImage: "house") }
-            .tag(RootTab.porch)
+        @Bindable var router = router
 
-            NavigationStack {
-                ScheduleView()
-                    .navigationDestination(for: PorchRoute.self) { PorchDetailView(porchId: $0.porchId) }
+        TabView(selection: $router.tab) {
+            Tab("Porch", systemImage: "house", value: RootTab.porch) {
+                NavigationStack {
+                    PorchHomeView()
+                }
             }
-            .tabItem { Label("Schedule", systemImage: "calendar") }
-            .tag(RootTab.schedule)
-
-            NavigationStack {
-                MapScreen()
-                    .navigationDestination(for: PorchRoute.self) { PorchDetailView(porchId: $0.porchId) }
+            Tab("Schedule", systemImage: "calendar", value: RootTab.schedule) {
+                NavigationStack(path: $router.schedulePath) {
+                    ScheduleView()
+                        .navigationDestination(for: PorchRoute.self) { PorchDetailView(porchId: $0.porchId) }
+                }
             }
-            .tabItem { Label("Map", systemImage: "map") }
-            .tag(RootTab.map)
-
-            NavigationStack {
-                MoreView()
+            Tab("Map", systemImage: "map", value: RootTab.map) {
+                NavigationStack(path: $router.mapPath) {
+                    MapScreen()
+                        .navigationDestination(for: PorchRoute.self) { PorchDetailView(porchId: $0.porchId) }
+                }
             }
-            .tabItem { Label("More", systemImage: "ellipsis") }
-            .tag(RootTab.more)
+            Tab("More", systemImage: "ellipsis", value: RootTab.more) {
+                NavigationStack {
+                    MoreView()
+                }
+            }
+        }
+        // A tab bar on iPhone; on iPad the tabs can become a sidebar.
+        .tabViewStyle(.sidebarAdaptable)
+        // The one place a sync is asked for without the user asking: at launch and on every
+        // return to the foreground. Screens only observe the database, and add pull to refresh.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { SharedApp.shared.requestSync() }
         }
     }
 }

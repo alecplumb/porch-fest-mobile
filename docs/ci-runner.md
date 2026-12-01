@@ -1,13 +1,28 @@
 # CI and the self-hosted runner
 
-Three workflows run on pushes to `main` and on pull requests. Each runs only when its part of
-the tree changes.
+One workflow, `.github/workflows/ci.yml`, runs on pushes to `main` and on pull requests. It
+builds and tests each part of the tree only when something that part depends on changed.
 
-| Workflow | Runs when these change | What it does |
-|----------|------------------------|--------------|
-| Shared   | `shared/` | Shared tests on the Android host and the iOS simulator, lint |
-| Android  | `android/`, `shared/` | Builds the app, unit tests, lint |
-| iOS      | `ios/`, `shared/` | Generates the Xcode project, builds, unit tests |
+| Job | Runs when these change | What it does |
+|-----|------------------------|--------------|
+| What changed | always | Lists the changed files and decides which of the three jobs below are needed |
+| Shared   | `shared/`, or anything common | Shared tests on the Android host and the iOS simulator, ktlint, detekt, Android Lint |
+| Android  | `android/`, or anything common | Builds the app; unit tests, ktlint, detekt and Android Lint in every module |
+| iOS      | `ios/`, or anything common | Swift formatting, generates the Xcode project, unit and UI tests, Release build |
+| CI gate  | always | Passes if every job that ran succeeded |
+
+"Anything common" is `shared/`, `build-logic/`, `gradle/`, `config/`, `.editorconfig` and the
+workflow itself.
+
+## Merging to main
+
+A ruleset on `main` requires one status, **CI gate**. It is the only one to require: a job that
+is skipped reports no status of its own, so requiring the three build jobs directly would leave
+a pull request that touches only the docs waiting for ever. The gate fails if any job that ran
+failed or was cancelled, and passes when the jobs that were not needed were skipped.
+
+Pull requests from this repository run their build jobs on the self-hosted Mac, so nothing can
+merge while that runner is offline. "What changed" and "CI gate" run on GitHub's runners.
 
 ## Which machine runs a job
 

@@ -17,6 +17,6 @@ struct AppEnvironment: Equatable {
     }
 
     var sharedConfig: AppConfig {
-        AppConfig(baseUrl: baseURL, environment: name, mapStyleUrl: AppConfig.companion.DEFAULT_MAP_STYLE_URL)
+        AppConfig(baseUrl: baseURL, environment: name, mapStyleUrl: AppConfig.companion.defaultMapStyleUrl)
     }
 }

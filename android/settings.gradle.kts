@@ -1,4 +1,6 @@
 pluginManagement {
+    // Convention plugins (porchfest.*), shared with the other build.
+    includeBuild("../build-logic")
     repositories {
         google {
             content {
@@ -13,6 +15,9 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // One catalog for the whole repo, at its root.
+    versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }
     repositories {
         google {
             content {
@@ -31,8 +36,10 @@ plugins {
 
 rootProject.name = "porch-fest-android"
 include(":app")
+include(":core:ui", ":core:map")
+include(":feature:porch", ":feature:schedule", ":feature:map", ":feature:more")
 
-// The shared Kotlin Multiplatform module is its own Gradle build. Including it here makes
-// Gradle build "org.towerporchfest.mobile:shared" from source instead of fetching it.
-// If the builds are split into separate repos, delete this line and publish the artifact.
+// The shared Kotlin Multiplatform modules are their own Gradle build. Including it here makes
+// Gradle build the "org.towerporchfest.mobile…" modules from source instead of fetching them.
+// If the builds are split into separate repos, delete this line and publish the artifacts.
 includeBuild("../shared")

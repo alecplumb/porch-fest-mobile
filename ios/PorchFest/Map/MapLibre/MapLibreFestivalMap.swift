@@ -1,5 +1,4 @@
 import MapLibre
-import Shared
 import SwiftUI
 
 private enum LayerID {
@@ -17,10 +16,11 @@ private enum PinAttribute {
     static let sponsored = "sponsored"
 }
 
-// The website's colours: gold porch pins, teal sponsored pins, indigo for clusters.
-private let pinColor = UIColor(red: 0xF2 / 255, green: 0xB8 / 255, blue: 0x14 / 255, alpha: 1)
-private let sponsoredColor = UIColor(red: 0x20 / 255, green: 0x8F / 255, blue: 0x95 / 255, alpha: 1)
-private let indigo = UIColor(red: 0x21 / 255, green: 0x21 / 255, blue: 0x33 / 255, alpha: 1)
+// From the asset catalog, so the map and the rest of the app cannot drift apart: gold porch
+// pins, teal sponsored pins, indigo for clusters and for text on a pin.
+private let pinColor = UIColor(resource: .brandGold)
+private let sponsoredColor = UIColor(resource: .brandTeal)
+private let indigo = UIColor(resource: .brandIndigo)
 private let clusterColor = indigo
 
 /// Fonts served by the OpenFreeMap styles. A style from another provider may need a different name.
@@ -31,6 +31,8 @@ struct MapLibreFestivalMap: UIViewRepresentable {
     let pins: [FestivalPin]
     let selectedPorchId: String?
     let styleURL: URL?
+    let initialCenter: (latitude: Double, longitude: Double)
+    let initialZoom: Double
     let onPinTap: (String) -> Void
     let onMapTap: () -> Void
 
@@ -42,11 +44,8 @@ struct MapLibreFestivalMap: UIViewRepresentable {
         let mapView = MLNMapView(frame: .zero, styleURL: styleURL)
         mapView.delegate = context.coordinator
         mapView.setCenter(
-            CLLocationCoordinate2D(
-                latitude: FestivalMapDefaults.shared.LATITUDE,
-                longitude: FestivalMapDefaults.shared.LONGITUDE
-            ),
-            zoomLevel: FestivalMapDefaults.shared.ZOOM,
+            CLLocationCoordinate2D(latitude: initialCenter.latitude, longitude: initialCenter.longitude),
+            zoomLevel: initialZoom,
             animated: false
         )
 
@@ -61,10 +60,18 @@ struct MapLibreFestivalMap: UIViewRepresentable {
 
     func updateUIView(_ mapView: MLNMapView, context: Context) {
         context.coordinator.parent = self
+        // A different style (another environment, say) replaces the map's; the delegate's
+        // didFinishLoading then puts the pin layers back.
+        if let styleURL, mapView.styleURL != styleURL {
+            mapView.styleURL = styleURL
+        }
         context.coordinator.render(on: mapView)
     }
 
-    final class Coordinator: NSObject, MLNMapViewDelegate {
+    // Everything here touches the map view, which is main-actor UIKit. MapLibre's delegate
+    // protocol predates Swift concurrency, hence @preconcurrency.
+    @MainActor
+    final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate {
         var parent: MapLibreFestivalMap
         private var renderedPins: [FestivalPin]?
         private var renderedSelection: String??
@@ -83,7 +90,7 @@ struct MapLibreFestivalMap: UIViewRepresentable {
         /// Pushes the current pins and selection into the map, skipping work when nothing changed.
         func render(on mapView: MLNMapView) {
             guard let style = mapView.style,
-                  let source = style.source(withIdentifier: LayerID.source) as? MLNShapeSource
+                let source = style.source(withIdentifier: LayerID.source) as? MLNShapeSource
             else { return }
 
             if renderedPins != parent.pins {

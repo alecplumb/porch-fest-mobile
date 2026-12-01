@@ -8,8 +8,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import org.towerporchfest.feature.porch.PorchDetailScreen
+import org.towerporchfest.model.AppConfig
 
-/** The tabbed home screen: Schedule and Map. */
+/** The tabbed home screen. */
 @Serializable
 data object Home : NavKey
 
@@ -21,7 +23,7 @@ data class PorchDetail(val porchId: String) : NavKey
 data object DebugSettings : NavKey
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(config: AppConfig) {
     val backStack = rememberNavBackStack(Home)
 
     NavDisplay(
@@ -36,6 +38,7 @@ fun AppNavigation() {
         entryProvider = entryProvider {
             entry<Home> {
                 HomeScreen(
+                    config = config,
                     onPorchClick = { porchId -> backStack.add(PorchDetail(porchId)) },
                     onOpenDebugSettings = { backStack.add(DebugSettings) },
                 )
@@ -44,7 +47,7 @@ fun AppNavigation() {
                 PorchDetailScreen(porchId = key.porchId, onBack = { backStack.removeLastOrNull() })
             }
             entry<DebugSettings> {
-                DebugSettingsScreen(onBack = { backStack.removeLastOrNull() })
+                DebugSettingsScreen(config = config, onBack = { backStack.removeLastOrNull() })
             }
         },
     )

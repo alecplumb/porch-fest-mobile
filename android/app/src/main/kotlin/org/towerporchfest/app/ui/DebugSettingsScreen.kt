@@ -15,9 +15,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import org.koin.compose.koinInject
-import org.towerporchfest.app.R
-import org.towerporchfest.shared.AppConfig
+import org.towerporchfest.model.AppConfig
+import org.towerporchfest.ui.SectionHeader
 
 /**
  * Developer settings, reachable from the More tab in debug builds only.
@@ -27,14 +26,15 @@ import org.towerporchfest.shared.AppConfig
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebugSettingsScreen(onBack: () -> Unit, config: AppConfig = koinInject()) {
+fun DebugSettingsScreen(config: AppConfig, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = { Text("Debug Settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
+                        Icon(painterResource(org.towerporchfest.ui.R.drawable.ic_arrow_back), contentDescription = "Back")
                     }
                 },
             )

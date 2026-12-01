@@ -11,6 +11,9 @@ struct FestivalMapView: View {
     let pins: [MapPin]
     let selectedPorchId: String?
     let styleURL: String
+    /// Where the map opens before the user moves it.
+    let initialCenter: (latitude: Double, longitude: Double)
+    let initialZoom: Double
     let onPinTap: (String) -> Void
     let onMapTap: () -> Void
 
@@ -19,6 +22,8 @@ struct FestivalMapView: View {
             pins: pins.map(FestivalPin.init),
             selectedPorchId: selectedPorchId,
             styleURL: URL(string: styleURL),
+            initialCenter: initialCenter,
+            initialZoom: initialZoom,
             onPinTap: onPinTap,
             onMapTap: onMapTap
         )
@@ -41,7 +46,7 @@ extension FestivalPin {
         self.init(
             porchId: pin.porchId,
             label: pin.label,
-            number: pin.number.map { String($0.intValue) } ?? "",
+            number: pin.numberText,
             latitude: pin.latitude,
             longitude: pin.longitude,
             sponsored: pin.sponsored

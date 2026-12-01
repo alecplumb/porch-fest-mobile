@@ -4,7 +4,7 @@ name: PorchFest
 options:
   bundleIdPrefix: org.towerporchfest
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
   createIntermediateGroups: true
   groupSortPosition: top
 
@@ -19,7 +19,12 @@ configFiles:
 
 settings:
   base:
-    SWIFT_VERSION: "5.0"
+    # Swift 6: data-race safety is checked by the compiler. The app is all UI, so code is on
+    # the main actor unless it says otherwise.
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: "YES"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: "YES"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # The shared Kotlin framework is built for Apple silicon simulators only (iosSimulatorArm64),
@@ -50,7 +55,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         # The shared Kotlin framework is static: built by the script phase below, then linked here.
-        FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/ios/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
         OTHER_LDFLAGS: $(inherited) -framework Shared -lsqlite3
         # The script phase runs Gradle, which reads and writes outside Xcode's sandbox.
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
@@ -70,7 +75,23 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: "YES"
         PRODUCT_BUNDLE_IDENTIFIER: org.towerporchfest.app.tests
-        FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/ios/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+
+  PorchFestUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - PorchFestUITests
+    dependencies:
+      - target: PorchFest
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: org.towerporchfest.app.uitests
+        # XCTestCase's own members are nonisolated, so a main-actor default cannot override them.
+        # Each test method is marked @MainActor instead.
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TEST_TARGET_NAME: PorchFest
 
 schemes:
   PorchFest:
@@ -78,11 +99,12 @@ schemes:
       targets:
         PorchFest: all
         PorchFestTests: [test]
+        PorchFestUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
-      targets: [PorchFestTests]
+      targets: [PorchFestTests, PorchFestUITests]
     profile:
       config: Release
     analyze:

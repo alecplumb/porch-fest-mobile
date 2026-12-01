@@ -36,10 +36,22 @@ data class ScheduleUiState(
     val hasNoData: Boolean get() = sections.isEmpty() && !isFiltered && lastSyncedAtEpochMillis == null
 }
 
+/** What the user can do on the schedule. The view model implements it; a preview passes a no-op. */
+interface ScheduleActions {
+    fun setSearch(text: String)
+
+    /** Pass null to clear the genre filter. */
+    fun selectGenre(genre: Genre?)
+
+    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
+    fun refresh()
+}
+
 class ScheduleViewModel(
     private val repository: EventRepository,
     private val syncEngine: SyncEngine,
-) : ViewModel() {
+) : ViewModel(),
+    ScheduleActions {
     private val search = MutableStateFlow("")
     private val selectedGenre = MutableStateFlow<Genre?>(null)
 
@@ -62,13 +74,11 @@ class ScheduleViewModel(
             ScheduleUiState(sections, genres, search, genre, sync, lastSynced)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScheduleUiState())
 
-    fun setSearch(text: String) = search.update { text }
+    override fun setSearch(text: String) = search.update { text }
 
-    /** Pass null to clear the genre filter. */
-    fun selectGenre(genre: Genre?) = selectedGenre.update { genre }
+    override fun selectGenre(genre: Genre?) = selectedGenre.update { genre }
 
-    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
-    fun refresh() = syncEngine.requestSync()
+    override fun refresh() = syncEngine.requestSync()
 
     /** [refresh] for a caller that shows progress until it is done, such as pull to refresh on iOS. */
     suspend fun awaitRefresh() {

@@ -8,6 +8,9 @@ val BrandBlue = Color(0xFF6F91A5)
 val BrandGold = Color(0xFFF2B814)
 val BrandBeige = Color(0xFFEBE2D8)
 
+/** Not from the website: the map's colour for a sponsored porch, chosen to read against gold and indigo. */
+val BrandTeal = Color(0xFF208F95)
+
 // Tints and shades derived from them for Material colour roles.
 internal val BlueContainer = Color(0xFFD5E0E7)
 internal val BlueLight = Color(0xFFA9C3D3)

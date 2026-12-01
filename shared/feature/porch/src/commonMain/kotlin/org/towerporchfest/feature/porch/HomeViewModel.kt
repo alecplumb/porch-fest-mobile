@@ -21,18 +21,24 @@ data class HomeUiState(
     val isRefreshing: Boolean get() = sync is SyncStatus.Syncing
 }
 
+/** What the user can do on the home tab. The view model implements it; a preview passes a no-op. */
+interface HomeActions {
+    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
+    fun refresh()
+}
+
 /** The home ("Porch") tab: festival art and the sponsor list. */
 class HomeViewModel(
     repository: EventRepository,
     private val syncEngine: SyncEngine,
-) : ViewModel() {
+) : ViewModel(),
+    HomeActions {
     val state: StateFlow<HomeUiState> =
         combine(repository.sponsors(), syncEngine.status) { sponsors, sync ->
             HomeUiState(sponsors.toGroups(), sync)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
-    fun refresh() = syncEngine.requestSync()
+    override fun refresh() = syncEngine.requestSync()
 
     /** [refresh] for a caller that shows progress until it is done, such as pull to refresh on iOS. */
     suspend fun awaitRefresh() {

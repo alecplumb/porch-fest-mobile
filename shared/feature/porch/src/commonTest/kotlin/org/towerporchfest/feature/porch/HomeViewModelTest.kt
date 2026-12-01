@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.towerporchfest.data.testing.Fixtures
 import org.towerporchfest.data.testing.TestGraph
 import org.towerporchfest.data.testing.awaitUntil
 import kotlin.test.AfterTest
@@ -35,6 +36,24 @@ class HomeViewModelTest {
             assertEquals(listOf("Event Sponsor", "Platinum Sponsors"), state.sponsorGroups.map { it.title })
             // Within a tier, names sort without regard to case.
             assertEquals(listOf("alpha Print", "Tower Yoga"), state.sponsorGroups[1].sponsors.map { it.name })
+        }
+    }
+
+    @Test fun `porch detail loads then reports a porch a sync removed as missing`() = runTest(dispatcher) {
+        val graph = TestGraph(dispatcher).also { it.syncEngine.sync() }
+        val viewModel = PorchDetailViewModel("porch-plain", graph.repository)
+
+        viewModel.state.test {
+            assertEquals(PorchDetailUiState(), awaitItem())
+            val loaded = awaitUntil { !it.isLoading }
+            assertEquals("9 Wishon Ave", loaded.porch?.label)
+            assertEquals(2, loaded.performances.size)
+
+            graph.server.body = Fixtures.SNAPSHOT_V2
+            graph.server.etag = "\"v2\""
+            graph.syncEngine.sync()
+
+            assertEquals(true, awaitUntil { it.porch == null }.isMissing)
         }
     }
 }

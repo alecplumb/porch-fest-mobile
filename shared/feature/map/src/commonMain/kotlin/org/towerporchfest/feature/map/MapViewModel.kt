@@ -18,10 +18,17 @@ data class MapUiState(
     val selectedPorchId: String? = null,
 )
 
+/** What the user can do on the map. The view model implements it; a preview passes a no-op. */
+interface MapActions {
+    /** Pass null to clear the selection. */
+    fun selectPorch(porchId: String?)
+}
+
 class MapViewModel(
     repository: EventRepository,
     private val syncEngine: SyncEngine,
-) : ViewModel() {
+) : ViewModel(),
+    MapActions {
     private val selectedPorchId = MutableStateFlow<String?>(null)
 
     val state: StateFlow<MapUiState> =
@@ -30,8 +37,7 @@ class MapViewModel(
             MapUiState(pins, selected?.takeIf { id -> pins.any { it.porchId == id } })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState())
 
-    /** Pass null to clear the selection. */
-    fun selectPorch(porchId: String?) = selectedPorchId.update { porchId }
+    override fun selectPorch(porchId: String?) = selectedPorchId.update { porchId }
 
     /** Asks for a sync. The sync runs in the app's scope, so it survives this view model. */
     fun refresh() = syncEngine.requestSync()

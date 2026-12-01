@@ -44,8 +44,12 @@ android {
         release {
             buildConfigField("String", "BASE_URL", "\"https://towerporchfest.org\"")
             buildConfigField("String", "ENVIRONMENT", "\"prod\"")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Until there is a release keystore: lets a minified build be installed and tried.
+            // Replace before anything goes to the Play Store.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

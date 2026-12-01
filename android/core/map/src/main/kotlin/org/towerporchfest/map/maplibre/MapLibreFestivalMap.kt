@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -32,6 +33,9 @@ import org.towerporchfest.map.PinProperties
 import org.towerporchfest.map.toGeoJson
 import org.towerporchfest.model.FestivalMapDefaults
 import org.towerporchfest.model.MapPin
+import org.towerporchfest.ui.theme.BrandGold
+import org.towerporchfest.ui.theme.BrandIndigo
+import org.towerporchfest.ui.theme.BrandTeal
 
 private const val SOURCE = "porches"
 private const val LAYER_CLUSTERS = "porch-clusters"
@@ -40,11 +44,12 @@ private const val LAYER_PINS = "porch-pins"
 private const val LAYER_PIN_NUMBERS = "porch-pin-numbers"
 private const val LAYER_SELECTED = "porch-selected"
 
-// The website's colours: gold porch pins, teal sponsored pins, indigo for clusters.
-private val PIN_COLOR = Color.parseColor("#F2B814")
-private val SPONSORED_COLOR = Color.parseColor("#208F95")
-private val CLUSTER_COLOR = Color.parseColor("#212133")
-private val INDIGO = Color.parseColor("#212133")
+// From the theme, so the map and the rest of the app cannot drift apart: gold porch pins, teal
+// sponsored pins, indigo for clusters and for text on a pin.
+private val PIN_COLOR = BrandGold.toArgb()
+private val SPONSORED_COLOR = BrandTeal.toArgb()
+private val CLUSTER_COLOR = BrandIndigo.toArgb()
+private val INDIGO = BrandIndigo.toArgb()
 
 /** Fonts served by the OpenFreeMap styles. A style from another provider may need a different name. */
 private val LABEL_FONT = arrayOf("Noto Sans Bold")
@@ -63,6 +68,8 @@ internal fun MapLibreFestivalMap(
     val currentOnPinClick by rememberUpdatedState(onPinClick)
     val currentOnMapClick by rememberUpdatedState(onMapClick)
 
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+
     // Set once the style has loaded and the pin layers exist.
     var loadedStyle by remember { mutableStateOf<Style?>(null) }
 
@@ -70,42 +77,60 @@ internal fun MapLibreFestivalMap(
         MapLibre.getInstance(context)
         MapView(context).apply {
             onCreate(null)
-            getMapAsync { map ->
-                map.cameraPosition = CameraPosition.Builder()
+            getMapAsync { ready ->
+                ready.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(FestivalMapDefaults.LATITUDE, FestivalMapDefaults.LONGITUDE))
                     .zoom(FestivalMapDefaults.ZOOM)
                     .build()
-                map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-                    style.addPinLayers()
-                    loadedStyle = style
-                }
-                map.addOnMapClickListener { point ->
-                    handleTap(map, point, onPin = { currentOnPinClick(it) }, onEmpty = { currentOnMapClick() })
+                ready.addOnMapClickListener { point ->
+                    handleTap(ready, point, onPin = { currentOnPinClick(it) }, onEmpty = { currentOnMapClick() })
                     true
                 }
+                map = ready
             }
         }
     }
 
-    // MapView needs the host lifecycle forwarded to it by hand.
+    // Destroyed exactly once, when the map leaves the composition. Declared before the lifecycle
+    // effect so that it is disposed after it: effects are disposed last-declared first.
+    DisposableEffect(mapView) {
+        onDispose {
+            loadedStyle = null
+            mapView.onDestroy()
+        }
+    }
+
+    // MapView needs the host lifecycle forwarded to it by hand. A new observer is replayed the
+    // events up to the owner's current state, so on a change of owner the view is first walked
+    // back to stopped; it is not destroyed, because it is still on screen.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, mapView) {
+        var started = false
+        var resumed = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_START -> { mapView.onStart(); started = true }
+                Lifecycle.Event.ON_RESUME -> { mapView.onResume(); resumed = true }
+                Lifecycle.Event.ON_PAUSE -> { mapView.onPause(); resumed = false }
+                Lifecycle.Event.ON_STOP -> { mapView.onStop(); started = false }
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            loadedStyle = null
-            mapView.onPause()
-            mapView.onStop()
-            mapView.onDestroy()
+            if (resumed) mapView.onPause()
+            if (started) mapView.onStop()
+        }
+    }
+
+    // Loads the style, and loads it again if the URL changes (a different environment, say).
+    LaunchedEffect(map, styleUrl) {
+        val ready = map ?: return@LaunchedEffect
+        loadedStyle = null
+        ready.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+            style.addPinLayers()
+            loadedStyle = style
         }
     }
 

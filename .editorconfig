@@ -18,6 +18,10 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # Compose rules (io.nlopez): the one CompositionLocal the app defines carries the DI graph's
 # view model factory to every screen. Any other new one should be argued for here.
 compose_allowed_composition_locals = LocalViewModelFactory
+# A screen hands its view model to the stateless XContent as that screen's XActions interface
+# (the screen pattern). The rule reads that as forwarding a view model; XContent only sees the
+# interface, which is the hoisting the rule is after.
+ktlint_compose_vm-forwarding-check = disabled
 
 # Layout opinions the dense style contradicts, line by line and on purpose.
 ktlint_standard_statement-wrapping = disabled

@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.towerporchfest.ui.PreviewSurface
 import org.towerporchfest.ui.SectionHeader
 
 private const val CREATOR_COMPANY = "Etherwalker Labs"
@@ -52,4 +54,10 @@ fun MoreScreen(app: AppInfo, onOpenDebugSettings: () -> Unit, modifier: Modifier
             )
         }
     }
+}
+
+@PreviewLightDark
+@Composable
+private fun MorePreview() {
+    PreviewSurface { MoreScreen(AppInfo("Porch Fest", "0.1.0", 1, isDebug = true), onOpenDebugSettings = {}) }
 }

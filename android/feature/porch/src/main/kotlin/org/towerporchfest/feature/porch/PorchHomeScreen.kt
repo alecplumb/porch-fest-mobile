@@ -1,5 +1,6 @@
 package org.towerporchfest.feature.porch
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +45,8 @@ import org.towerporchfest.feature.porch.HomeViewModel
 import org.towerporchfest.model.FestivalInfo
 import org.towerporchfest.model.Sponsor
 import org.towerporchfest.model.SponsorGroup
+import org.towerporchfest.ui.PreviewData
+import org.towerporchfest.ui.PreviewSurface
 import org.towerporchfest.ui.injectedViewModel
 import org.towerporchfest.ui.theme.BrandBeige
 import org.towerporchfest.ui.theme.BrandGold
@@ -50,15 +54,15 @@ import org.towerporchfest.ui.theme.BrandIndigo
 
 /** The home tab: festival art, the date, and the sponsors, laid out like the website's home page. */
 @Composable
-fun PorchHomeScreen(viewModel: HomeViewModel = injectedViewModel()) {
+fun PorchHomeScreen(modifier: Modifier = Modifier, viewModel: HomeViewModel = injectedViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    PorchHomeContent(state = state, onRefresh = viewModel::refresh)
+    PorchHomeContent(state = state, actions = viewModel, modifier = modifier)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PorchHomeContent(state: HomeUiState, onRefresh: () -> Unit) {
-    PullToRefreshBox(isRefreshing = state.isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+private fun PorchHomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
+    PullToRefreshBox(isRefreshing = state.isRefreshing, onRefresh = actions::refresh, modifier = modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "art") { FestivalArt() }
             item(key = "date") { DateBand() }
@@ -143,7 +147,7 @@ private fun SponsorCard(sponsor: Sponsor, modifier: Modifier = Modifier) {
         color = Color.White,
         shape = shape,
         shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .aspectRatio(2f)
             .clip(shape)
@@ -174,3 +178,17 @@ private fun SponsorName(name: String) {
         Text(name, color = BrandIndigo, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
     }
 }
+
+private object NoHomeActions : HomeActions {
+    override fun refresh() = Unit
+}
+
+@PreviewLightDark
+@Composable
+private fun PorchHomePreview() {
+    PreviewSurface { PorchHomeContent(HomeUiState(PreviewData.sponsors.toPreviewGroups()), NoHomeActions) }
+}
+
+// Grouped the way HomeViewModel groups them; previews cannot see the shared module's internals.
+private fun List<Sponsor>.toPreviewGroups(): List<SponsorGroup> =
+    groupBy { it.level }.map { (level, sponsors) -> SponsorGroup(level, if (level == 0) "Event Sponsor" else "Platinum Sponsors", sponsors) }
